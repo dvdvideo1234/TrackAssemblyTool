@@ -951,7 +951,7 @@ function InitBase(sName, sPurp)
       Cax = "%s*local%s+myCategory.*%s*=%s*",
       Tar = "%s*local%s+my[A-Z][a-z]+%s*=%s*{",
       Con = " * Configuration: [%s]\n",
-      Inf = " * Generator: [%s] by %s on [%s]\n",
+      Inf = " * Generator: [%s] on [%s] by [%s]\n",
       Wrs = GetConcat("%s*",NAME_LIBSUFX,"%.WorkshopID%s*")
     }
     PATTEX_AUTOSET = {
@@ -960,7 +960,7 @@ function InitBase(sName, sPurp)
       Typ = "%s*local%s+myType.*%s*=%s*",
       Tas = "%s*if%(not file%.Exists%(myPath%.",
       Con = " * Configuration: [%s]\n",
-      Inf = " * Generator: [%s] by %s on [%s]\n",
+      Inf = " * Generator: [%s] on [%s] by [%s]\n",
       Wrs = GetConcat("%s*",NAME_LIBSUFX,"%.WorkshopID%s*"),
       Fmk = GetConcat("local %s = ", NAME_LIBSUFX, ".GetBuilderNick(\"%s\")")
     }
@@ -4876,7 +4876,7 @@ function ExportTypeRUN(sType, bSet)
   while(not fS:IsDone()) do sRow = sRow:gsub("%s*$", "")
     if(sRow:find(tCom[2], 1, true) and fS:GetID() == 1) then
       fE:Write(tCom[2]); fE:Write("\n"); bSkip = true
-      fE:Write(tPat.Inf:format(sType, LocalPlayer(), GetDateTime()))
+      fE:Write(tPat.Inf:format(sType, GetDateTime(), LocalPlayer():Nick()))
       fE:Write(tPat.Con:format(fS:GetPath())); sRow = fS:GetLine()
       while(not (fS:IsDone() or (sRow:Trim():find(tCom[3], 1, true)))) do
         fE:Write(sRow); fE:Write("\n"); sRow = fS:GetLine()
@@ -5180,9 +5180,9 @@ function ExportTypeDSV(sType, sDelim)
     qContents[defTab.Nick] = {F = conFsw, C = conCas, D = {}}; return true
   end) -- Helper file cleanup function not to leave them open
   local function swCleanUp()
-    for sT, tD in pairs(qContents) do
-      if(tD.F) then tD.F:Flush(); tD.F:Close() end
-    end
+    for sT, tD in pairs(qContents) do if(tD.F) then
+      tD.F:Flush(); tD.F:Close(); tD.F = nil
+    end end -- Close the file and remove
   end
   if(sMoDB == "SQL") then
     RunBuilderCount(function(makTab, iD)
