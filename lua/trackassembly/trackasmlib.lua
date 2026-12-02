@@ -694,6 +694,7 @@ function SettingsLogs(sHash)
   if(S:Open(fName):IsDeny()) then return false end
   local sRow = S:GetLine()
   while(not S:IsDone()) do
+    print(S:GetID(), sRow)
     if(not (IsBlank(sRow) or IsDisable(sRow))) then
       local tS = ("%s+"):Explode(sRow, true)
       for iD = 1, #tS do
@@ -1880,7 +1881,8 @@ function GetReader(sS)
     if(iD > 0) then iD = (iD + 1)
       if(bO) then rS = tC[iD] else
         if(not IsHere(pF)) then return nil end
-        rS = pF:ReadLine() -- Safely read a line
+        local bR = (not pF:EndOfFile())
+        rS = bR and pF:ReadLine() or nil -- Read
         if(not IsHere(rS)) then self:Close() end
       end
     else -- Allocate file read configuration
@@ -1889,7 +1891,8 @@ function GetReader(sS)
         tC = sN:Explode(pF:Read(), true); self:Close()
         iD = 1; rS = tC[iD] -- Index the next row
       else -- Read it line by line less memory
-        iD = 1; rS = pF:ReadLine() -- Read one line
+        local bR = (not pF:EndOfFile()); iD = 1
+        rS = bR and pF:ReadLine() or nil -- Read
         if(not IsHere(rS)) then self:Close() end
       end -- Read line by line and close on EOF
     end; return rS
