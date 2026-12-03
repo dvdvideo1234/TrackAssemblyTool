@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.810"
+asmlib.TOOL_VERSION = "10.811"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -235,8 +235,7 @@ local conEditorDB = asmlib.GetContainer("FILE_EDIT")
               if(IsValid(vP)) then -- Only check valid tabs
                 local sO = vP.path .. vP.name -- Generate file origin
                 local sN, vT = vP.name, vP.dtab  -- Extract term and name
-                if(IsValid(vT)) then -- The asociateed tab is validated
-                  print("getTabIndex", name, sN, sO)
+                if(IsValid(vT)) then -- The associated tab is validated
                   if(sO and sO:find(name, 1, true)) then return iT, vT end
                   if(sN and sN:find(name, 1, true)) then return iT, vT end
                 end

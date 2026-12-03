@@ -694,7 +694,6 @@ function SettingsLogs(sHash)
   if(S:Open(fName):IsDeny()) then return false end
   local sRow = S:GetLine()
   while(not S:IsDone()) do
-    print(S:GetID(), sRow)
     if(not (IsBlank(sRow) or IsDisable(sRow))) then
       local tS = ("%s+"):Explode(sRow, true)
       for iD = 1, #tS do
