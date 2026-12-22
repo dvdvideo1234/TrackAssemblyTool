@@ -1948,8 +1948,12 @@ function TOOL:UpdateGhost(oPly)
   local workmode = self:GetWorkingMode()
   if(workmode == 3 or workmode == 5) then
     self:UpdateGhostCurve() return -- Curving does ghosting
-  elseif(workmode == 6 and self:IsHelix()) then
-    self:UpdateGhostCurve() return -- Curving does ghosting
+  elseif(workmode == 6) then
+    if(self:IsHelix()) then
+      self:UpdateGhostCurve()
+    else -- No helix no ghosts
+      self:ReleaseGhostEntity()
+    end; return -- Curving does ghosting
   end -- Call curving mode return early and update
   local atGho, trRec = asmlib.ARRAY_GHOST
   local trEnt, model = stTrace.Entity, self:GetModel()
