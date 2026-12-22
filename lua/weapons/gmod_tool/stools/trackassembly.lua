@@ -147,11 +147,10 @@ if(CLIENT) then
       oU    = net.ReadEntity() -- Player who applied the curve change     ( User )
       tU[1] = net.ReadVector() -- Current helix start location vector     ( Origin POS )
       tU[2] = net.ReadAngle()  -- Current helix start location angle      ( Origin ANG )
-      tU[3] = net.ReadFloat()  -- Amount of degrees calculating the curve ( End angle )
-      tU[4] = net.ReadFloat()  -- How wide is the helix spiral created    ( Radius )
-      tU[5] = net.ReadUInt(16) -- Control point count for multi sampling  ( Samples )
-      tU[6] = net.ReadVector() -- Custom step displace position offset    ( Displace POS )
-      tU[7] = net.ReadAngle()  -- Custom step displacement angle offset   ( Displace ANG )
+      tU[3] = net.ReadFloat()  -- How wide is the helix spiral created    ( Radius )
+      tU[4] = net.ReadUInt(16) -- Control point count for multi sampling  ( Samples )
+      tU[5] = net.ReadVector() -- Custom step displace position offset    ( Displace POS )
+      tU[6] = net.ReadAngle()  -- Custom step displacement angle offset   ( Displace ANG )
       local bS, sR = asmlib.DoAction("UPDATE_HELIX", oU, tU); if(not bS) then
         asmlib.LogInstance("Update helix error "..asmlib.GetReport(oU, sR)) end
     end)
@@ -1183,11 +1182,11 @@ function TOOL:HelixUpdate(stTrace, bPnt, bCao)
     tU[1]:Set(stTrace.HitNormal); tU[1]:Mul(elevpnt); tU[1]:Add(stTrace.HitPos)
     tU[2]:Set(asmlib.GetNormalAngle(user, stTrace, surfsnap, angsnap))
   end
-  tU[3] = nextyaw -- Yaw is unused anyway so scale it and apply end angle
-  tU[4] = self:GetActiveRadius() -- Helix circle is the active radius
-  tU[5] = self:GetCurveSamples() -- Helix base nodes are the curve samples
-  tU[6] = Vector(nextx  , nexty  , nextz) -- Linear displacement from the offsets
-  tU[7] = Angle(nextpic, 0, nextrol) -- Angular displacements form angle offsets
+  -- Yaw is unused anyway so scale it and apply end angle
+  tU[3] = self:GetActiveRadius() -- Helix circle is the active radius
+  tU[4] = self:GetCurveSamples() -- Helix base nodes are the curve samples
+  tU[5] = Vector(nextx  , nexty  , nextz) -- Linear displacement from the offsets
+  tU[6] = Angle(nextpic, nextyaw, nextrol) -- Angular displacements form angle offsets
   local bS, sR = asmlib.DoAction("UPDATE_HELIX", user, tU, bMute); if(not bS) then
     asmlib.LogInstance("Update curve error "..asmlib.GetReport(user, sR), gtLogs) end
   return tC -- Returns the updated curve nodes table
@@ -2406,7 +2405,7 @@ function TOOL:DrawHUD()
     self:DrawFlipAssist(oScreen, user, stTrace)
     if(not self:GetDeveloperMode()) then return end
     self:DrawTextSpawn(oScreen, "k","SURF",{"DebugSpawnTA"}); return
-  elseif(workmode == 6 and self:IsHelix()) then
+  elseif(workmode == 6) then
     self:DrawHelixNode(oScreen, user, stTrace)
     if(not self:GetDeveloperMode()) then return end
     self:DrawTextSpawn(oScreen, "k","SURF",{"DebugSpawnTA"}); return

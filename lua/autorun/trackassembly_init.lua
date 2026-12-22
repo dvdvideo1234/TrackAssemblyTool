@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.811"
+asmlib.TOOL_VERSION = "10.812"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -456,8 +456,12 @@ asmlib.SetAction("REFRESH_ITEM_LIST",
 
 asmlib.SetAction("INSERT_CURVE_NODE",
   function(tData, oPly, aNew, bMute) local sLog = "*"..tData.Slot
-    local tC    = asmlib.GetCacheCurve(oPly); if(not tC) then
-      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog); return false end
+    local tC    = asmlib.GetCacheCurve(oPly)
+    if(not tC) then
+      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog);
+      if(SERVER and not bMute) then asmlib.Notify(oPly, "ERROR", "Curve missing !") end
+      return false
+    end
     local vNode = aNew[1] -- Current node location in the stack      ( Node )
     local vNorm = aNew[2] -- Current node normal vector in the stack ( Norm )
     local vBase = aNew[3] -- Current node base location in the stack ( Base )
@@ -483,9 +487,9 @@ asmlib.SetAction("INSERT_CURVE_NODE",
     end -- When not muted run the message to sync the client
     if(SERVER and not bMute) then
       if(iD > 0) then
-        asmlib.Notify(oPly, "CLEANUP", "Node inserted: %s !", iD)
+        asmlib.Notify(oPly, "GENERIC", "Node inserted: %s !", iD)
       else
-        asmlib.Notify(oPly, "CLEANUP", "Node inserted !")
+        asmlib.Notify(oPly, "GENERIC", "Node inserted !")
       end
       net.Start(gsLibName.."SendInsertCurveNode")
         net.WriteEntity(oPly)  -- Player who applied the curve change
@@ -505,8 +509,12 @@ asmlib.SetAction("INSERT_CURVE_NODE",
 
 asmlib.SetAction("REMOVE_CURVE_NODE",
   function(tData, oPly, iID, bMute) local sLog = "*"..tData.Slot
-    local tC = asmlib.GetCacheCurve(oPly); if(not tC) then
-      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog); return false end
+    local tC = asmlib.GetCacheCurve(oPly)
+    if(not tC) then
+      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog)
+      if(SERVER and not bMute) then asmlib.Notify(oPly, "ERROR", "Curve missing !") end
+      return false
+    end
     if(tC.Size and tC.Size <= 0) then
       asmlib.LogInstance("Curve empty "..asmlib.GetReport(oPly), sLog); return true end
     tC.Size = (tC.Size - 1) -- Decrement and register the total amount of nodes
@@ -535,8 +543,12 @@ asmlib.SetAction("REMOVE_CURVE_NODE",
 
 asmlib.SetAction("UPDATE_CURVE_NODE",
   function(tData, oPly, aNew, bMute) local sLog = "*"..tData.Slot
-    local tC    = asmlib.GetCacheCurve(oPly); if(not tC) then
-      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog); return false end
+    local tC    = asmlib.GetCacheCurve(oPly)
+    if(not tC) then
+      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog)
+      if(SERVER and not bMute) then asmlib.Notify(oPly, "ERROR", "Curve missing !") end
+      return false
+    end
     local vNode = aNew[1] -- Current node location in the stack      ( Node )
     local vNorm = aNew[2] -- Current node normal vector in the stack ( Norm )
     local vBase = aNew[3] -- Current node base location in the stack ( Base )
@@ -549,7 +561,7 @@ asmlib.SetAction("UPDATE_CURVE_NODE",
     tC.Node[iD]:Set(vNode); tC.Norm[iD]:Set(vNorm); tC.Base[iD]:Set(vBase)
     tC.Rays[iD][1]:Set(vOrgw); tC.Rays[iD][2]:Set(aAngw); tC.Rays[iD][3] = bRayw
     if(SERVER and not bMute) then
-      asmlib.Notify(oPly, "CLEANUP", "Node updated: %s !", iD)
+      asmlib.Notify(oPly, "UNDO", "Node updated: %s !", iD)
       net.Start(gsLibName.."SendUpdateCurveNode")
         net.WriteEntity(oPly)
         net.WriteVector(vNode)
@@ -566,8 +578,12 @@ asmlib.SetAction("UPDATE_CURVE_NODE",
 
 asmlib.SetAction("CLEAR_CURVE_NODE",
   function(tData, oPly, bMute) local sLog = "*"..tData.Slot
-    local tC = asmlib.GetCacheCurve(oPly); if(not tC) then
-      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog); return false end
+    local tC = asmlib.GetCacheCurve(oPly)
+    if(not tC) then
+      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog)
+      if(SERVER and not bMute) then asmlib.Notify(oPly, "ERROR", "Curve missing !") end
+      return false
+    end
     if(SERVER and not bMute) then
       if(tC.Size > 0) then
         asmlib.Notify(oPly, "CLEANUP", "Nodes cleared: %s !", tC.Size)
@@ -590,24 +606,34 @@ asmlib.SetAction("CLEAR_CURVE_NODE",
 
 asmlib.SetAction("UPDATE_HELIX",
   function(tData, oPly, aNew, bMute) local sLog = "*"..tData.Slot
-    local tC   = asmlib.GetCacheCurve(oPly); if(not tC) then
-      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog); return false end
+    local tC   = asmlib.GetCacheCurve(oPly)
+    if(not tC) then
+      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog)
+      if(SERVER and not bMute) then asmlib.Notify(oPly, "ERROR", "Curve missing !") end
+      return false
+    end
     local vOrg = aNew[1] -- Current helix start location vector     ( Origin POS )
     local aOrg = aNew[2] -- Current helix start location angle      ( Origin ANG )
-    local nAng = aNew[3] -- Amount of degrees calculating the curve ( End angle )
-    local nRad = aNew[4] -- How wide is the helix spiral created    ( Radius )
-    local nSmp = aNew[5] -- Control point count for multi sampling  ( Samples )
-    local vDsp = aNew[6] -- Custom step displace position offset    ( Displace POS )
-    local aDsp = aNew[7] -- Custom step displacement angle offset   ( Displace ANG )
-    local tC = asmlib.CalculateHelixCurve(oPly, vOrg, aOrg, 100 * nAng, nRad, nSmp, vDsp, aDsp); if(not tC) then
-      asmlib.LogInstance("Curve mismatch "..asmlib.GetReport(oPly, nAng, nRad, nSmp), sLog); return false end
+    local nRad = aNew[3] -- How wide is the helix spiral created    ( Radius )
+    local nSmp = aNew[4] -- Control point count for multi sampling  ( Samples )
+    local vDsp = Vector(aNew[5]) -- Custom step displace position offset    ( Displace POS )
+    local aDsp = Angle (aNew[6]) -- Custom step displacement angle offset   ( Displace ANG )
+    -- Amount of degrees calculating the curve ( End angle )
+    local noP, noY, noR = aDsp:Unpack(); noY = noY * 100; aDsp:SetUnpacked(noP, noY, noR)
+    -- Trigger a curve calculation for the desired parameters
+    local tC = asmlib.CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp);
+    if(not tC) then
+      asmlib.LogInstance("Curve mismatch "..asmlib.GetReport(oPly, noY, nRad, nSmp), sLog);
+      if(SERVER and not bMute) then
+        asmlib.Notify(oPly, "ERROR", "Helix mismatch: %s !", asmlib.GetReport(noY, nRad, nSmp)) end
+      return false
+    end
     if(SERVER and not bMute) then
-      asmlib.Notify(oPly, "CLEANUP", "Helix updated: %s !", tC.Size)
+      asmlib.Notify(oPly, "UNDO", "Helix updated: %s !", tC.Size)
       net.Start(gsLibName.."SendUpdateHelix")
         net.WriteEntity(oPly)
         net.WriteVector(vOrg)
         net.WriteAngle (aOrg)
-        net.WriteFloat (nAng)
         net.WriteFloat (nRad)
         net.WriteUInt(nSmp, 16)
         net.WriteVector(vDsp)
@@ -619,8 +645,12 @@ asmlib.SetAction("UPDATE_HELIX",
 
 asmlib.SetAction("CLEAR_HELIX",
   function(tData, oPly, bMute) local sLog = "*"..tData.Slot
-    local tC = asmlib.GetCacheCurve(oPly); if(not tC) then
-      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog); return false end
+    local tC = asmlib.GetCacheCurve(oPly)
+    if(not tC) then
+      if(SERVER and not bMute) then asmlib.Notify(oPly, "ERROR", "Curve missing !") end
+      asmlib.LogInstance("Curve missing "..asmlib.GetReport(oPly), sLog)
+      return false
+    end
     if(SERVER and not bMute) then
       if(tC.Size > 0) then
         asmlib.Notify(oPly, "CLEANUP", "Helix cleared: %s !", tC.Size)

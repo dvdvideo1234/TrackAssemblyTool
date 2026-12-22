@@ -4771,8 +4771,7 @@ function SetAdditionsRUN(sModel, qList)
     if(not IsHere(Q)) then LogInstance("Build statement failed "..GetReport(qIndx,qModel)); return false end
     qData = sql.Query(Q); if(not qData and isbool(qData)) then
       LogInstance("SQL exec error "..GetReport(sql.LastError(), Q)); return false end
-    if(not IsHere(qData) or IsEmpty(qData)) then
-      LogInstance("No data found "..GetReport(Q)); return true end
+    if(not IsHere(qData) or IsEmpty(qData)) then return true end
   elseif(sMoDB == "LUA") then
     local iCnt = 0; qData = {}
     local tCache = libCache[defTab.Name]
@@ -6768,14 +6767,13 @@ end
  * oPly > Player to fill the calculation for
  * vO > Origin position as a world space vector
  * aO > Origin angle as a world space orientation
- * nA > Angle to preform the rotation for
  * nR > Radius margin used for resize the circle
  * vT > Amount of samples to calculate the curve for
  * vD > Current node displacement given by X/Y/Z offsets
  * aD > Current angle displacement given by P/Y/R offsets
 ]]
-function CalculateHelixCurve(oPly, vOrg, aOrg, nAng, nRad, nSmp, vDsp, aDsp)
-  local tC = GetCacheCurve(oPly); if(not tC) then
+function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
+  local tC, nAng = GetCacheCurve(oPly); if(not tC) then
     LogInstance("Curve missing"); return nil end
   table.Empty(tC.Snap) -- The size of all snaps
   tC.SSize, tC.SKept, tC.MSize = 0, 0, 0 -- Amount of snapped points
@@ -6786,16 +6784,28 @@ function CalculateHelixCurve(oPly, vOrg, aOrg, nAng, nRad, nSmp, vDsp, aDsp)
   table.Empty(tC.CNorm); tC.CSize = 0 -- And normals
   tC.Info.Ors[1]:Zero(); tC.Info.Ors[2]:Zero()
   tC.Info.Ore[1]:Zero(); tC.Info.Ore[2]:Zero()
-  local nAng = (tonumber(nAng) or 0); if(nAng == 0) then
-    LogInstance("Helix arc is zero"); return nil end
-  local nRad = (tonumber(nRad) or 0); if(nRad == 0) then
-    LogInstance("Radius is zero"); return nil end
-  local vT = tonumber(nSmp); if(not vT) then vT = 100
-    LogInstance("Samples default to [100] "..GetReport(nSmp)) end
+  -- Yaw is unused anyway so scale it and apply end angle
+  local aDsp = (IsHere(aDsp) and Angle(aDsp) or Angle(tC.Info.HADsp))
+  local noP, noY, noR = aDsp:Unpack(); nAng = noY
+  if(nAng == 0) then LogInstance("Helix new arc is zero "..GetReport(bDsp)); return nil end
+  -- Update linear offsets
+  local vDsp = (IsHere(vDsp) and Vector(vDsp) or Angle(tC.Info.HVDsp))
+  -- Check radius and fallback to the last one
+  local nRad = (tonumber(nRad) or tonumber(tC.Info.HNRad) or 0)
+  if(nRad == 0) then LogInstance("Radius margin is zero"); return nil end
+  -- Read curve samples and fallback to the last one
+  local vT = (tonumber(nSmp) or tonumber(tC.Info.HNSmp) or 0); if(vT <= 0) then
+    vT = 100; LogInstance("Samples default to [100] "..GetReport(nSmp)) end
+  -- Check curve samples value sanity
   local rT = math.floor(vT); if(rT < 2) then
     LogInstance("Samples mismatch "..GetReport(vT, rT)); return nil end
+  -- Store the last call parameters if the helix generation
+  tC.Info.HNRad, tC.Info.HNSmp = nRad, rT
+  tC.Info.HVDsp, tC.Info.HADsp = vDsp, aDsp
+  -- When new origin is given use it otherwise use the last one
   local vOrg = Vector(vOrg or tC.Info.Oro[1]); tC.Info.Oro[1]:Set(vOrg)
   local aOrg = Angle (aOrg or tC.Info.Oro[2]); tC.Info.Oro[2]:Set(aOrg)
+  -- The actual helix internals calculation for building
   local tH , tN, tB = tC.Node, tC.Norm, tC.Base
   local tcH, tcN = tC.CNode, tC.CNorm
   local vF, vR = aOrg:Forward(), aOrg:Right()
