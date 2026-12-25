@@ -5249,7 +5249,8 @@ function ExportTypeDSV(sType, sDelim)
   RunBuilderCount(function(makTab, iD)
     local defTab = makTab:GetDefinition()
     local conTab = qContents[defTab.Nick]
-    local oF, tC = conTab.F, conTab.D
+    local oF, tC = conTab.F, conTab.D; if(not IsHere(oF)) then
+      LogInstance("File was dropped "..GetReport(iD,sFunc),defTab.Nick); return false end
     for iC = 1, #tC do
       local aRow = tC[iC]
       oF:Write(defTab.Name); oF:Write(sDelim)

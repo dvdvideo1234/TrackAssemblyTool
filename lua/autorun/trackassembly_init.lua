@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.813"
+asmlib.TOOL_VERSION = "10.814"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -2426,6 +2426,7 @@ asmlib.NewTable("PHYSPROPERTIES",{
     Erase     = {W = {{1,"%s"}}},
     Record    = {V = {"%s","%d","%s"}},
     ExportDSV = {O = {1,2}},
+    ExportTypeDSV = {W = {{1,"%s"}}, O = {1, 2}},
     ExportTypeRUN = {W = {{1,"%s"}}, O = {1, 2}},
     CacheQueryProperty = {
       N = {S = {2, 3}, W = {{1,"%s"}}, O = {2}},
