@@ -3723,9 +3723,9 @@ function NewTable(sTable,defTab,bReload,bDelete)
     local qtDef = self:GetDefinition() -- Read table definition and extract the operators
     local qtOpr = (istable(qtDef.Cache) and qtDef.Cache or nil) -- Used operator hash
     if(not (qtOpr and qtOpr[sID])) then -- If the operator is missing
-      LogInstance("Missing error "..GetReport(sID,sR,...),qtDef.Nick); return false end
-    local bS, sR = pcall(qtOpr[sID], ...); if(not bS) then -- Execution error
-      LogInstance("Routine error "..GetReport(sID,sR,...),qtDef.Nick); return false end
+      LogInstance("Missing error "..GetReport(sID,...),qtDef.Nick); return false end
+    local bS, sR = pcall(qtOpr[sID], ...) -- Execution errors in cache manager
+    if(not bS) then LogInstance("Routine error "..GetReport(sID,sR,...),qtDef.Nick); return false end
     if(not sR) then LogInstance("Internal error "..GetReport(sID,sR,...),qtDef.Nick); return false end
     return true -- The operator is successfully executed. Return success
   end
