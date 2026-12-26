@@ -6559,9 +6559,12 @@ end
 function IsAmongLine(vO, vS, vE)
   local oS = Vector(vO); oS:Sub(vS)
   local oE = Vector(vO); oE:Sub(vE)
-  local oR = Vector(vE); oR:Sub(vE)
-  local nC = oS:Cross(oR):LengthSqr()
-  if(nC > EPSILON_ZERO) then return false end
+  local oR = Vector(vE); oR:Sub(vS)
+  local nL = oR:LengthSqr() -- Squared distance
+  if(nL < EPSILON_ZERO) then return false end
+  local nC = (oS:Cross(oR):LengthSqr() / nL)
+  -- Vectors are single precision
+  if(nC > 0.01) then return false end
   local dS, dE = oS:Dot(oR), oE:Dot(oR)
   if(dS * dE > 0) then return false end
   return true
@@ -6594,7 +6597,7 @@ function UpdateCurveNormUCS(oPly, vvS, vnS, vvE, vnE, vO, nD)
   local nR, tU = vvE:Distance(vvS), tC.Info.UCS
   local vP, vN = tU[1], tU[2] -- Index origin UCS
   local xP, xM = IntersectLineSphere(vvS, vvE, vO, nD)
-  local bOn = IsAmongLine(xP, vvS, vvE)
+  local bOn = (IsAmongLine(xP, vvS, vvE) or not IsAmongLine(xM, vvS, vvE))
   local xXX = (bOn and xP or xM) -- The nearest point has more weight
   local nF1 = xXX:Distance(vvS) -- Start point fraction
   local nF2 = xXX:Distance(vvE) -- End point fraction
@@ -6632,6 +6635,21 @@ function UpdateCurveSnap(oPly, iD, nD)
       tO, nL = UpdateCurveNormUCS(oPly, vP0, vN0, vP2, vN2, vP0, nD) end
     return tO, nL, tC.SSize -- Return the populated segment and the rest of the length
   end; return nil
+end
+
+--[[
+ * Restarts the snapping of an already calculated curve
+ * oPly > Player to reset the snapping for
+]]
+function ResetCurveSnap(oPly)
+  local tC = GetCacheCurve(oPly); if(not tC) then
+    LogInstance("Curve missing"); return nil end
+  if(not (tC.CNode[1] and tC.CNorm[1])) then
+    LogInstance("Curve empty"); return nil end
+  table.Empty(tC.Snap); tC.SSize, tC.SKept = 0, 0
+  tC.Info.UCS[1]:Set(tC.CNode[1]) -- Put the first node in the UCS
+  tC.Info.UCS[2]:Set(tC.CNorm[1]) -- Put the first normal in the UCS
+  return tC -- Return the updated curve information reference
 end
 
 --[[
@@ -6788,9 +6806,9 @@ function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
   -- Yaw is unused anyway so scale it and apply end angle
   local aDsp = (IsHere(aDsp) and Angle(aDsp) or Angle(tC.Info.HADsp))
   local noP, noY, noR = aDsp:Unpack(); nAng = noY
-  if(nAng == 0) then LogInstance("Helix new arc is zero "..GetReport(bDsp)); return nil end
+  if(nAng == 0) then LogInstance("Helix new arc is zero "..GetReport(aDsp)); return nil end
   -- Update linear offsets
-  local vDsp = (IsHere(vDsp) and Vector(vDsp) or Angle(tC.Info.HVDsp))
+  local vDsp = (IsHere(vDsp) and Vector(vDsp) or Vector(tC.Info.HVDsp))
   -- Check radius and fallback to the last one
   local nRad = (tonumber(nRad) or tonumber(tC.Info.HNRad) or 0)
   if(nRad == 0) then LogInstance("Radius margin is zero"); return nil end
@@ -6824,7 +6842,8 @@ function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
   table.Empty(tcH); table.Empty(tcN)
   local oO = Vector(vOrg); oO:Add(vP)
   local oB = Vector(oO); vP:Negate()
-  local oA = vR:AngleEx(vU); ay = dA - ay
+  -- Yaw is the total end angle
+  local oA = vR:AngleEx(vU); ay = dA
   local vA, vT = Vector(), Vector()
   local aF, aR, aU = Vector(), Vector(), Vector()
   local oH = BasisVector(Vector(vP), oA)
@@ -6843,14 +6862,17 @@ function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
       aR:Set(oA:Right())   aR:Mul(oH.y)
       aU:Set(oA:Up())      aU:Mul(oH.z)
       vV:Add(aF); vV:Add(aR); vV:Add(aU)
-      local iP = ((iC-2) * nN + iN)
+      -- Utilize the previous curve point
+      local iP = ((iC-2) * nD + iN)
       vA:Set(vV); vA:Sub(tcH[iP])
       vT:Set(oO); vT:Sub(vV)
       local vN = vT:Cross(vA); vN:Normalize()
+      -- Make the sample direction independent
+      if(vN:Dot(oA:Up()) < 0) then vN:Negate() end
       table.insert(tcH, vV)
       table.insert(tcN, vN)
       if(iN == nD) then
-        table.insert(tB, oO)
+        table.insert(tB, Vector(oO))
         table.insert(tH, vV)
         table.insert(tN, vN)
       end

@@ -1417,7 +1417,9 @@ function TOOL:LeftClick(stTrace)
       asmlib.CalculateRomCurve(user, curvsmple, curvefact)
     elseif(workmode == 5) then
       asmlib.CalculateBezierCurve(user, curvsmple)
-    end -- Helix will not need recalculation
+    elseif(workmode == 6) then -- Helix is ready. Restart only the snapping
+      asmlib.ResetCurveSnap(user)
+    end
     for iD = 1, (tC.CSize - 1) do asmlib.UpdateCurveSnap(user, iD, nD) end
     poQueue:Attach(user, {
       stard = 1,
@@ -1887,9 +1889,12 @@ function TOOL:UpdateGhostCurve()
         asmlib.CalculateRomCurve(user, curvsmple, curvefact)
       elseif(workmode == 5) then -- Calculate curve from the nodes
         asmlib.CalculateBezierCurve(user, curvsmple)
-      elseif(workmode == 6 and not self:IsHelix()) then
-        for iG = 1, #tGho do if(tGho and tGho:IsValid()) then eGho:SetNoDraw(true) end end
-        return -- Nodes and curve should already be calculated. Otherwise skip drawing
+      elseif(workmode == 6) then
+        if(not self:IsHelix()) then -- Nodes and curve should already be calculated
+          for iG = 1, #tGho do local eGho = tGho[iG]
+            if(eGho and eGho:IsValid()) then eGho:SetNoDraw(true) end end
+          return -- Otherwise skip drawing
+        end; asmlib.ResetCurveSnap(user)
       end -- When nodes and curve are populated update the snap stack
       for iD = 1, (tCrv.CSize - 1) do asmlib.UpdateCurveSnap(user, iD, nD) end
       asmlib.Notify(nil, "UNDO", "Curve snap %s segments !", tCrv.SKept)
