@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.818"
+asmlib.TOOL_VERSION = "10.820"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -503,8 +503,9 @@ asmlib.SetAction("INSERT_CURVE_NODE",
         net.WriteUInt  (iL, 16) -- The index to apply the super elevation
         net.WriteNormal(vLean) -- The calculated super elevation
       net.Send(oPly) -- Send message to the current user with the updates
-      oPly:SetNWBool(gsToolPrefL.."engcurve", true) -- Recalculation
-    end; return true
+    end
+    if(CLIENT) then tC.Redraw = true end -- Recalculate ghosts once
+    return true
   end)
 
 asmlib.SetAction("REMOVE_CURVE_NODE",
@@ -537,8 +538,9 @@ asmlib.SetAction("REMOVE_CURVE_NODE",
         net.WriteEntity(oPly) -- Player who applied the curve change
         net.WriteUInt(iID, 16) -- The index to remove at when requested
       net.Send(oPly) -- Send message to the current user with the updates
-      oPly:SetNWBool(gsToolPrefL.."engcurve", true) -- Recalculation
-    end; return true -- Register the index
+    end
+    if(CLIENT) then tC.Redraw = true end -- Recalculate ghosts once
+    return true -- Register the index
   end)
 
 asmlib.SetAction("UPDATE_CURVE_NODE",
@@ -572,8 +574,9 @@ asmlib.SetAction("UPDATE_CURVE_NODE",
         net.WriteBool  (bRayw)
         net.WriteUInt(iD, 16)
       net.Send(oPly)
-      oPly:SetNWBool(gsToolPrefL.."engcurve", true)
-    end; return true
+    end
+    if(CLIENT) then tC.Redraw = true end -- Recalculate ghosts once
+    return true
   end)
 
 asmlib.SetAction("CLEAR_CURVE_NODE",
@@ -592,8 +595,8 @@ asmlib.SetAction("CLEAR_CURVE_NODE",
       end
       net.Start(gsLibName.."SendClearCurveNode")
       net.WriteEntity(oPly); net.Send(oPly)
-      oPly:SetNWBool(gsToolPrefL.."engcurve", false)
     end
+    if(CLIENT) then tC.Redraw = false end -- Nothing to recalculate
     table.Empty(tC.Snap); tC.SSize = 0
     table.Empty(tC.Node)
     table.Empty(tC.Norm)
@@ -619,7 +622,7 @@ asmlib.SetAction("UPDATE_HELIX",
     local vDsp = Vector(aNew[5]) -- Custom step displace position offset    ( Displace POS )
     local aDsp = Angle (aNew[6]) -- Custom step displacement angle offset   ( Displace ANG )
     -- Amount of degrees calculating the curve ( End angle )
-    local noP, noY, noR = aDsp:Unpack(); noY = noY * 100
+    local noP, noY, noR = aDsp:Unpack(); noY = noY * 360
     -- Trigger a curve calculation for the desired parameters
     local tC = asmlib.CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, Angle(noP, noY, noR));
     if(not tC) then
@@ -639,8 +642,9 @@ asmlib.SetAction("UPDATE_HELIX",
         net.WriteVector(vDsp)
         net.WriteAngle (aDsp)
       net.Send(oPly)
-      oPly:SetNWBool(gsToolPrefL.."engcurve", true)
-    end; return true
+    end
+    if(CLIENT) then tC.Redraw = true end -- Recalculate ghosts once
+    return true
   end)
 
 asmlib.SetAction("CLEAR_HELIX",
@@ -659,8 +663,8 @@ asmlib.SetAction("CLEAR_HELIX",
       end
       net.Start(gsLibName.."SendClearHelix")
       net.WriteEntity(oPly); net.Send(oPly)
-      oPly:SetNWBool(gsToolPrefL.."engcurve", false)
     end
+    if(CLIENT) then tC.Redraw = false end -- Nothing to recalculate
     table.Empty(tC.Snap) -- The size of all snaps
     tC.SSize, tC.SKept, tC.MSize = 0, 0, 0 -- Amount of snapped points
     table.Empty(tC.Node) -- Reset the curve and snapping

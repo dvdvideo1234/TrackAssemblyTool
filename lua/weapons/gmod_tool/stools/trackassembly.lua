@@ -1879,21 +1879,15 @@ function TOOL:UpdateGhostCurve()
     local stackcnt = self:GetStackCount()
     local pointid, pnextid = self:GetPointID()
     local tGho, iGho = asmlib.ARRAY_GHOST, 0
-    local bCrv = user:GetNWBool(gsToolPrefL.."engcurve", false)
-    if(bCrv) then
-      local workmode  = self:GetWorkingMode()
-      local curvefact = self:GetCurveFactor()
-      local curvsmple = self:GetCurveSamples()
-      user:SetNWBool(gsToolPrefL.."engcurve", false)
+    -- Client flag raised by the curve actions
+    if(tCrv.Redraw) then tCrv.Redraw = false
       if(workmode == 3) then -- Calculate curve from the nodes
         asmlib.CalculateRomCurve(user, curvsmple, curvefact)
       elseif(workmode == 5) then -- Calculate curve from the nodes
         asmlib.CalculateBezierCurve(user, curvsmple)
-      elseif(workmode == 6) then
-        if(not self:IsHelix()) then -- Nodes and curve should already be calculated
-          for iG = 1, #tGho do local eGho = tGho[iG]
-            if(eGho and eGho:IsValid()) then eGho:SetNoDraw(true) end end
-          return -- Otherwise skip drawing
+      elseif(workmode == 6) then -- Nodes should already be calculated
+        if(not self:IsHelix()) then
+          asmlib.FadeGhosts(true); return -- Otherwise skip drawing
         end; asmlib.ResetCurveSnap(user)
       end -- When nodes and curve are populated update the snap stack
       for iD = 1, (tCrv.CSize - 1) do asmlib.UpdateCurveSnap(user, iD, nD) end
