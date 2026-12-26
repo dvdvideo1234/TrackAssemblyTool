@@ -6845,7 +6845,7 @@ function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
   local oO = Vector(vOrg); oO:Add(vP)
   local oB = Vector(oO); vP:Negate()
   -- Yaw is the total end angle
-  local oA = vR:AngleEx(vU); ay = dA
+  local oA = vP:AngleEx(vU); ay = dA
   local vA, vT = Vector(), Vector()
   local aF, aR, aU = Vector(), Vector(), Vector()
   local oH = BasisVector(Vector(vP), oA)

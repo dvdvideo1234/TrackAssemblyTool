@@ -1882,7 +1882,7 @@ function TOOL:UpdateGhostCurve()
     local workmode  = self:GetWorkingMode()
     local curvefact = self:GetCurveFactor()
     local curvsmple = self:GetCurveSamples()
-    local sKey = asmlib.GetReport(model, workmode, curvefact, curvsmpleD)
+    local sKey = asmlib.GetReport(model, workmode, curvefact, curvsmple)
     -- Client flag raised by the curve actions
     if(tCrv.Redraw or tCrv.RedrawKey ~= sKey) then
       tCrv.Redraw, tCrv.RedrawKey = false, sKey

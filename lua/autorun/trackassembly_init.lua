@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.822"
+asmlib.TOOL_VERSION = "10.823"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -626,7 +626,7 @@ asmlib.SetAction("UPDATE_HELIX",
     -- Amount of degrees calculating the curve ( End angle )
     local noP, noY, noR = aDsp:Unpack(); noY = noY * 360
     -- Trigger a curve calculation for the desired parameters
-    local tC = asmlib.CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, Angle(noP, noY, noR));
+    local tC = asmlib.CalculateHelixCurve(oPly, vOrg, aOrg, nRad * 10, nSmp, vDsp, Angle(noP, noY, noR));
     if(not tC) then
       asmlib.LogInstance("Curve mismatch "..asmlib.GetReport(oPly, noY, nRad, nSmp), sLog);
       if(SERVER and not bMute) then
