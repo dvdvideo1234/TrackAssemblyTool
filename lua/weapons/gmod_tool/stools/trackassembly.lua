@@ -1879,8 +1879,13 @@ function TOOL:UpdateGhostCurve()
     local stackcnt = self:GetStackCount()
     local pointid, pnextid = self:GetPointID()
     local tGho, iGho = asmlib.ARRAY_GHOST, 0
+    local workmode  = self:GetWorkingMode()
+    local curvefact = self:GetCurveFactor()
+    local curvsmple = self:GetCurveSamples()
+    local sKey = asmlib.GetReport(model, workmode, curvefact, curvsmpleD)
     -- Client flag raised by the curve actions
-    if(tCrv.Redraw) then tCrv.Redraw = false
+    if(tCrv.Redraw or tCrv.RedrawKey ~= sKey) then
+      tCrv.Redraw, tCrv.RedrawKey = false, sKey
       if(workmode == 3) then -- Calculate curve from the nodes
         asmlib.CalculateRomCurve(user, curvsmple, curvefact)
       elseif(workmode == 5) then -- Calculate curve from the nodes
@@ -2320,7 +2325,7 @@ function TOOL:DrawProgress(oScreen, oPly)
   if(nPrg > 0) then
     local fP = asmlib.FORM_PROGRESS
     local nR = asmlib.GOLDEN_RATIO
-    local xyP, nD  = asmlib.NewXY(),  2
+    local xyP, nD  = asmlib.NewXY(), 2
     local xyO, xyW = oScreen:GetCorners()
     local nW , nH  = (xyW.x - xyO.x), (xyW.y - xyO.y)
     local xyS = asmlib.NewXY((nR - 1) * (1 / 4) * nW, 36)
@@ -2344,7 +2349,6 @@ function TOOL:DrawSnapRegular(oScreen, oPly, stSpawn, vHit)
   oScreen:DrawLine(Ob,Tp,"y")
   oScreen:DrawCircle(Tp,(nRad * (stSpawn.RLen / actrad)) / 2)
   oScreen:DrawLine(Ob,Os)
-  oScreen:DrawLine(Ob,Pp,"r")
   oScreen:DrawCircle(Os, asmlib.GetViewRadius(oPly, stSpawn.OPos, 0.5),"r")
   oScreen:DrawLine(Os,Ss,"m")
   oScreen:DrawCircle(Ss, asmlib.GetViewRadius(oPly, stSpawn.SPos),"c")

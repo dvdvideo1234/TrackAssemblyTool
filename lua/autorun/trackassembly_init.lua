@@ -13,12 +13,13 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.821"
+asmlib.TOOL_VERSION = "10.822"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
 local gsSymDir    = asmlib.OPSYM_DIRECTORY
 local gsSymDis    = asmlib.OPSYM_DISABLE
+local gvVecZero   = asmlib.VEC_ZERO
 local gsSymRev    = asmlib.OPSYM_REVISION
 local gsLibName   = asmlib.NAME_LIBRARY
 local gnRatio     = asmlib.GOLDEN_RATIO
