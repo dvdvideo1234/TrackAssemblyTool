@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.823"
+asmlib.TOOL_VERSION = "10.824"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 

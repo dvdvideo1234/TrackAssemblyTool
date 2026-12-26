@@ -6789,7 +6789,7 @@ end
  * nR > Radius margin used for resize the circle
  * vT > Amount of samples to calculate the curve for
  * vD > Displacement for every full turn given by X/Y/Z offsets
- * aD > Current angle displacement given by P/Y/R offsets
+ * aD > Total turning angle (Y) and direction bend for every full turn (P/R)
 ]]
 function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
   local tC, nAng = GetCacheCurve(oPly); if(not tC) then
@@ -6829,43 +6829,51 @@ function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
   local tcH, tcN = tC.CNode, tC.CNorm
   local vF, vR = aOrg:Forward(), aOrg:Right()
   local vU, dA = aOrg:Up(), -(nAng / (rT - 1))
+  -- Pitch and roll bend the helix direction for every full turn
+  noP, noR = math.NormalizeAngle(noP), math.NormalizeAngle(noR)
+  local vB = (vR * noP) + (vF * noR) -- Bend axis relative to the origin
+  local nB = vB:Length(); vB:Normalize() -- Bend degrees per turn
   if(nRad < 0) then nRad = math.abs(nRad); dA = -dA; vR:Negate() end
   local nN = math.ceil(nRad * math.rad(math.abs(dA))) -- Ark length
-  local nS, nD = rT + (rT - 1) * nN, (nN + 1) -- Total points
-  tC.Size = rT; tC.CSize = nS; tC.MSize = nN
+  local nC, nD = rT + (rT - 1) * nN, (nN + 1) -- Total points
+  tC.Size = rT; tC.CSize = nC; tC.MSize = nN
   local vx, vy, vz = vDsp:Unpack(); dA = dA / nD
-  local ap, ay, ar = aDsp:Unpack()
   -- Linear offsets are applied for every full turn (360 degrees)
   local nT = math.abs(nAng) / (360 * (rT - 1) * nD) -- Turns per sample
   vx, vy, vz = vx * nT, vy * nT, vz * nT
-  ap, ay, ar = ap / nD, ay / nD, ar / nD
+  nB = nB * nT -- Bend degrees per sample
   local vS = (vF * vx) + (vR * vy) + (vU * vz)
+  local nS, aS = vS:Length(), vS:Angle() -- Center step length and direction
   local vP = Vector(vR) vP:Mul(nRad)
   table.Empty(tcH); table.Empty(tcN)
   local oO = Vector(vOrg); oO:Add(vP)
   local oB = Vector(oO); vP:Negate()
   -- Yaw is the total end angle
-  local oA = vP:AngleEx(vU); ay = dA
+  local oA = vP:AngleEx(vU)
   local vA, vT = Vector(), Vector()
   local aF, aR, aU = Vector(), Vector(), Vector()
   local oH = BasisVector(Vector(vP), oA)
+  local aO, aC = Angle(oA), Angle(aS) -- Used to avoid accumulating errors
   table.insert(tcH, Vector(oO)); tcH[1]:Add(vP)
   table.insert(tH , Vector(oO)); tH [1]:Add(vP)
   table.insert(tcN, vU); table.insert(tN, vU)
   tC.Info.Ors[1]:Set(oO)
   tC.Info.Ors[2]:Set(oA)
   for iC = 2, rT do
-    for iN = 1, nD do oO:Add(vS)
-      oA:RotateAroundAxis(vU, ay)
-      oA:RotateAroundAxis(vR, ap)
-      oA:RotateAroundAxis(vF, ar)
+    for iN = 1, nD do
+      local iP = ((iC-2) * nD + iN) -- Previous curve point
+      -- Turn around the origin direction then bend the result
+      oA:Set(aO); oA:RotateAroundAxis(vU, dA * iP)
+      aC:Set(aS); if(nB > 0) then
+        oA:RotateAroundAxis(vB, nB * iP)
+        aC:RotateAroundAxis(vB, nB * iP)
+      end -- The center moves along the bent direction
+      vS:Set(aC:Forward()); vS:Mul(nS); oO:Add(vS)
       local vV = Vector(oO)
       aF:Set(oA:Forward()) aF:Mul(oH.x)
       aR:Set(oA:Right())   aR:Mul(oH.y)
       aU:Set(oA:Up())      aU:Mul(oH.z)
       vV:Add(aF); vV:Add(aR); vV:Add(aU)
-      -- Utilize the previous curve point
-      local iP = ((iC-2) * nD + iN)
       vA:Set(vV); vA:Sub(tcH[iP])
       vT:Set(oO); vT:Sub(vV)
       local vN = vT:Cross(vA); vN:Normalize()

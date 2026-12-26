@@ -2360,9 +2360,15 @@ function TOOL:DrawHelixNode(oScreen, user, stTrace)
   local angsnap = self:GetAngSnap()
   local elevpnt = self:GetElevation()
   local surfsnap = self:GetSurfaceSnap()
+  local bUpc = input.IsKeyDown(KEY_LSHIFT)
   local bPnt, nO = input.IsKeyDown(KEY_E), 1.5
   if(self:IsHelix()) then
-    local vO, aO = tC.Info.Ors[1], tC.Info.Ors[2]
+    local vO = tC.Info.Ors[1]
+    local aO = tC.Info.Ors[2]
+    local vD = tC.Node[1]
+    local nD = asmlib.GetViewRadius(user, vD, nO)
+    local xyD = vD:ToScreen()
+    oScreen:DrawCircle(xyD, nD, "y","SURF")
     for iD = 2, tC.Size do
       local vD = tC.Node[iD]
       local vN = tC.Norm[iD]
@@ -2373,8 +2379,16 @@ function TOOL:DrawHelixNode(oScreen, user, stTrace)
       oScreen:DrawLine(xyP, xyD, "r", "SURF")
       oScreen:DrawCircle(xyD, nD, "y","SURF")
     end
+    local vT, aT = Vector(), Angle()
+    vT:Set(stTrace.HitNormal); vT:Mul(elevpnt); vT:Add(stTrace.HitPos)
+    aT:Set(asmlib.GetNormalAngle(user, stTrace, surfsnap, angsnap))
     local xO = oScreen:DrawUCS(user, vO, aO, "SURF", {sizeucs})
     oScreen:DrawCircle(xO, asmlib.GetViewRadius(user, vO),"c")
+    local xT = oScreen:DrawUCS(user, vT, aT)
+    oScreen:DrawCircle(xT, asmlib.GetViewRadius(user, vT),"c")
+    if(bUpc) then
+      oScreen:DrawLine(xT, xO, "r")
+    end
   else local vO, aO, oE = Vector(), Angle(), stTrace.Entity
     if(bPnt and oE and oE:IsValid()) then
       local oM, oP, oA = oE:GetModel(), oE:GetPos(), oE:GetAngles()
@@ -2383,12 +2397,18 @@ function TOOL:DrawHelixNode(oScreen, user, stTrace)
         asmlib.LogInstance("Trace model not piece "..asmlib.GetReport(oM)); return false end
       vO:SetUnpacked(oPOA.O:Get()); vO:Rotate(oA); vO:Add(oP)
       aO:SetUnpacked(oPOA.A:Get()); aO:Set(oE:LocalToWorldAngles(aO))
+      local vT = Vector(stTrace.HitNormal); vT:Mul(elevpnt); vT:Add(stTrace.HitPos)
+      local xT = vT:ToScreen()
+      local xO = oScreen:DrawUCS(user, vO, aO, "SURF", {sizeucs})
+      oScreen:DrawCircle(xO, asmlib.GetViewRadius(user, vO),"c")
+      oScreen:DrawCircle(xT, asmlib.GetViewRadius(user, vT),"y")
+      oScreen:DrawLine(xT, xO, "r")
     else -- Obtain the origin transform from the trace surface
       vO:Set(stTrace.HitNormal); vO:Mul(elevpnt); vO:Add(stTrace.HitPos)
       aO:Set(asmlib.GetNormalAngle(user, stTrace, surfsnap, angsnap))
+      local xO = oScreen:DrawUCS(user, vO, aO, "SURF", {sizeucs})
+      oScreen:DrawCircle(xO, asmlib.GetViewRadius(user, vO),"c")
     end
-    local xO = oScreen:DrawUCS(user, vO, aO, "SURF", {sizeucs})
-    oScreen:DrawCircle(xO, asmlib.GetViewRadius(user, vO),"c")
   end
 end
 
