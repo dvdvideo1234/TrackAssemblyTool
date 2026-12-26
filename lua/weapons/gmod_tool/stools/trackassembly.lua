@@ -27,7 +27,7 @@ local conElements = asmlib.GetContainer("LIST_VGUI")
 local varLanguage = GetConVar("gmod_language")
 
 if(not asmlib.ProcessDSV()) then -- Default tab delimiter
-  local sD = GetLibraryPath(asmlib.DIRPATH_SET, gsLibName, "_dsv")
+  local sD = asmlib.GetLibraryPath(asmlib.DIRPATH_SET, gsLibName, "_dsv")
   asmlib.LogInstance("List settings error "..asmlib.GetReport(sD))
 end
 

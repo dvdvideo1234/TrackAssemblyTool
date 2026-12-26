@@ -13,12 +13,13 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.820"
+asmlib.TOOL_VERSION = "10.821"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
 local gsSymDir    = asmlib.OPSYM_DIRECTORY
 local gsSymDis    = asmlib.OPSYM_DISABLE
+local gsSymRev    = asmlib.OPSYM_REVISION
 local gsLibName   = asmlib.NAME_LIBRARY
 local gnRatio     = asmlib.GOLDEN_RATIO
 local gnMaxRot    = asmlib.MAX_ROTATION
@@ -1102,7 +1103,7 @@ if(CLIENT) then
           xySiz.x = cW - (xyDsz.x / 2)
         else xySiz.x = cW - xyDsz.x end; pC:SetWide(cW)
         local pnText = vgui.Create("DTextEntry"); if(not IsValid(pnText)) then pnFrame:Close()
-          asmlib.LogInstance("Entry invalid "..GetReport(iC), sLog..".TextEntry"); return end
+          asmlib.LogInstance("Entry invalid "..asmlib.GetReport(iC), sLog..".TextEntry"); return end
         pnText:SetParent(pnFrame)
         pnText:SetEditable(true)
         pnText:SetPos(xyPos.x, xyPos.y)
@@ -1290,7 +1291,7 @@ if(CLIENT) then
               if(pIn and pOp) then -- When the sub-menu pointer is available add tables
                 local pTb, pOb = pIn:AddSubMenu(defTab.Nick)
                 if(not IsValid(pTb)) then pnFrame:Close()
-                  asmlib.LogInstance("Manage menu invalid "..GetReport(iD, defTab.Nick),sLog..".ListView"); return end
+                  asmlib.LogInstance("Manage menu invalid "..asmlib.GetReport(iD, defTab.Nick),sLog..".ListView"); return end
                 if(not IsValid(pOb)) then pnFrame:Close()
                   asmlib.LogInstance("Manage opts invalid",sLog..".ListView"); return end
                 pOb:SetIcon(asmlib.ToIcon(sI.."si"))
@@ -2302,7 +2303,7 @@ asmlib.NewTable("PIECES",{
         end
       end -- Must be the same format as returned from SQL
       local tSort = asmlib.Arrange(qData, coNm, coMo, coLn); if(not tSort) then
-        LogInstance("Sort cache mismatch", defTab.Nick); return false end
+        asmlib.LogInstance("Sort cache mismatch", defTab.Nick); return false end
       if(tSort.Size and tSort.Size > 0) then
         asmlib.LogInstance("Sorted rows count "..asmlib.GetReport(tSort.Size, sType), defTab.Nick) end
       for iD = 1, tSort.Size do table.insert(qPieces, tSort[iD].Rec) end
@@ -2559,7 +2560,7 @@ asmlib.NewTable("PHYSPROPERTIES",{
         table.insert(qData, qRow) -- Convert the cache as query result
       end -- Must be the same format as returned from SQL
       local tSort = asmlib.Arrange(qData, coTy, coLn); if(not tSort) then
-        LogInstance("Sort cache mismatch", defTab.Nick); return false end
+        asmlib.LogInstance("Sort cache mismatch", defTab.Nick); return false end
       if(tSort.Size and tSort.Size > 0) then
         asmlib.LogInstance("Sorted rows count "..asmlib.GetReport(tSort.Size, sType), defTab.Nick) end
       for iD = 1, tSort.Size do table.insert(qProps, tSort[iD].Rec) end
