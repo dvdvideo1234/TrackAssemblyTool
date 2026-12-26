@@ -6788,7 +6788,7 @@ end
  * aO > Origin angle as a world space orientation
  * nR > Radius margin used for resize the circle
  * vT > Amount of samples to calculate the curve for
- * vD > Current node displacement given by X/Y/Z offsets
+ * vD > Displacement for every full turn given by X/Y/Z offsets
  * aD > Current angle displacement given by P/Y/R offsets
 ]]
 function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
@@ -6835,7 +6835,9 @@ function CalculateHelixCurve(oPly, vOrg, aOrg, nRad, nSmp, vDsp, aDsp)
   tC.Size = rT; tC.CSize = nS; tC.MSize = nN
   local vx, vy, vz = vDsp:Unpack(); dA = dA / nD
   local ap, ay, ar = aDsp:Unpack()
-  vx, vy, vz = vx / nD, vy / nD, vz / nD
+  -- Linear offsets are applied for every full turn (360 degrees)
+  local nT = math.abs(nAng) / (360 * (rT - 1) * nD) -- Turns per sample
+  vx, vy, vz = vx * nT, vy * nT, vz * nT
   ap, ay, ar = ap / nD, ay / nD, ar / nD
   local vS = (vF * vx) + (vR * vy) + (vU * vz)
   local vP = Vector(vR) vP:Mul(nRad)
