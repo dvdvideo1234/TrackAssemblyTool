@@ -117,28 +117,6 @@ piece offsets relative to the ray intersection position where the trace and rela
 meet. Press `ATTACK1` ( Def: `Left Mouse Button` ) if you are happy with where
 the ghost is located and where the spawn piece will go at.
 
-#### How can I create a helix ?
-Select the `Helix segment interpolation` in the working mode drop-down menu and pick a straight track piece.
-Adjust the sliders below, then press `ATTACK2` ( Def: `Right Mouse Button` ) to create the helix where you are
-looking at. In this working mode the sliders have a different meaning:
-
-| Slider          | Variable                  | Meaning in `HELIX` mode                                        |
-|-----------------|---------------------------|----------------------------------------------------------------|
-| `Active radius` | `trackassembly_activrad`  | Multiplied by `10` for the helix radius. Negative goes left    |
-| `Origin yaw`    | `trackassembly_nextyaw`   | Number of turns. Negative values start the track backwards     |
-| `Offset X/Y/Z`  | `trackassembly_next[x/y/z]` | Displacement for every full turn. Use `Z` for the climb      |
-| `Origin pitch`  | `trackassembly_nextpic`   | Bends the helix backward this many degrees for every full turn |
-| `Origin roll`   | `trackassembly_nextrol`   | Bends the helix right this many degrees for every full turn    |
-| `Curve samples` | `trackassembly_curvsmple` | Number of nodes drawn for the whole helix                      |
-| `Pieces count`  | `trackassembly_stackcnt`  | Maximum pieces to spawn. Use `0` for the whole helix           |
-
-The helix is not updated when you move the sliders. Press `SPEED + ATTACK2` ( Def: `SHIFT + Right Mouse Button` )
-to calculate it again from the same origin. When you like the result, press `ATTACK1` ( Def: `Left Mouse Button` )
-to spawn the track. Undo removes the spawned pieces, but it keeps the helix so you can adjust it and try again.
-
-When the helix is bent, its turns get closer to each other on the inner side. Keep the `Z` offset larger than
-`radius * bend * pi / 180` plus the track height, otherwise the turns will cross or enter the ground.
-
 #### The tool has too few track varieties. Can you make the pieces resizable ?
 In sorta yes, however, there is no way to add this feature natively and so far I did not found a decent method,
 which will not potentially break the entire game. While resizing props client-side is quite easy, in the server,
@@ -275,7 +253,7 @@ When the traced piece is the same as the one you are holding, `SHIFT + LEFT` use
 its two selected active points meet. When the list is empty, `LEFT` and `R` work like in `SNAP` without stacking.
 
 ##### `HELIX`: Helix segment interpolation
-The sliders are explained in [How can I create a helix ?](#how-can-i-create-a-helix-)
+Pick a straight track piece, adjust the sliders below, then create the helix where you are looking at.
 
 | Press           | What it does                                                                      |
 |-----------------|-----------------------------------------------------------------------------------|
@@ -284,6 +262,25 @@ The sliders are explained in [How can I create a helix ?](#how-can-i-create-a-he
 | `SHIFT + RIGHT` | Calculates the helix again with the current sliders and keeps its origin          |
 | `LEFT`          | Spawns the track along the helix. The piece must be straight just like in `CURVE` |
 | `R`             | Clears the helix. When there is no helix removes the traced piece                 |
+
+In this working mode the sliders have a different meaning:
+
+| Slider          | Variable                    | Meaning in `HELIX` mode                                        |
+|-----------------|-----------------------------|----------------------------------------------------------------|
+| `Active radius` | `trackassembly_activrad`    | Multiplied by `10` for the helix radius. Negative goes left    |
+| `Origin yaw`    | `trackassembly_nextyaw`     | Number of turns. Negative values start the track backwards     |
+| `Offset X/Y/Z`  | `trackassembly_next[x/y/z]` | Displacement for every full turn. Use `Z` for the climb        |
+| `Origin pitch`  | `trackassembly_nextpic`     | Bends the helix backward this many degrees for every full turn |
+| `Origin roll`   | `trackassembly_nextrol`     | Bends the helix right this many degrees for every full turn    |
+| `Curve samples` | `trackassembly_curvsmple`   | Number of nodes drawn for the whole helix                      |
+| `Pieces count`  | `trackassembly_stackcnt`    | Maximum pieces to spawn. Use `0` for the whole helix           |
+
+The helix is not updated when you move the sliders. Press `SHIFT + RIGHT` to calculate it again from the same
+origin. When you like the result, press `LEFT` to spawn the track. Undo removes the spawned pieces, but it keeps
+the helix so you can adjust it and try again.
+
+When the helix is bent, its turns get closer to each other on the inner side. Keep the `Z` offset larger than
+`radius * bend * pi / 180` plus the track height, otherwise the turns will cross or enter the ground.
 
 ##### Old way of selecting the active points
 Set `trackassembly_enpntmscr` to `0` to use the mouse buttons instead of the scroll in `SNAP` and `CROSS`.
@@ -441,7 +438,7 @@ anymore to maintain cetain track packs leading in **NO SUPPORT**, which is also 
   * [Magnum's second track pack](https://steamcommunity.com/sharedfiles/filedetails/?id=391016040) **(HAMMER)**
   * [Qwertyaaa's G Scale Track Pack](https://steamcommunity.com/sharedfiles/filedetails/?id=718239260)
   * [SligWolf's ModelPack](https://steamcommunity.com/sharedfiles/filedetails/?id=147812851) (Mini hover tracks)(White rails) [**(AUTHOR)**][ref-maintained]
-  * [Ron's Minitrain Props](https://steamcommunity.com/sharedfiles/filedetails/?id=728833183)
+  * [Ron's Minitrain Props](https://steamcommunity.com/sharedfiles/filedetails/?id=728833183) [**(AUTHOR)**][ref-maintained]
   * [Battleship's abandoned rails](https://steamcommunity.com/sharedfiles/filedetails/?id=807162936)
   * [Ron's G-Scale track pack](https://steamcommunity.com/sharedfiles/filedetails/?id=865735701) [**(AUTHOR)**][ref-maintained]
   * [Ron's Plarail Advance](https://steamcommunity.com/sharedfiles/filedetails/?id=1512053748) [**(AUTHOR)**][ref-maintained]
