@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.826"
+asmlib.TOOL_VERSION = "10.827"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -732,11 +732,11 @@ if(SERVER) then
       local nextyaw    = math.Clamp(pPly:GetInfoNum(gsToolPrefL.."nextyaw" , 0),-gnMaxRot, gnMaxRot)
       local nextrol    = math.Clamp(pPly:GetInfoNum(gsToolPrefL.."nextrol" , 0),-gnMaxRot, gnMaxRot)
       local forcelim   = math.Clamp(pPly:GetInfoNum(gsToolPrefL.."forcelim", 0),0,asmlib.GetAsmConvar("maxforce" , "FLT"))
-      local activrad   = math.Clamp(pPly:GetInfoNum(gsToolPrefL.."activrad", 0),0,asmlib.GetAsmConvar("maxactrad", "FLT"))
+      local activrad   = math.Clamp(math.abs(pPly:GetInfoNum(gsToolPrefL.."activrad", 0)),0,asmlib.GetAsmConvar("maxactrad", "FLT"))
       local trPos, trAng, trRad, trID, trTr = trEnt:GetPos(), trEnt:GetAngles(), activrad, 0
       for ID = 1, trRec.Size, 1 do -- Hits distance shorter than the active radius
         local oTr, oDt = asmlib.GetTraceEntityPoint(trEnt, ID, activrad)
-        local rTr = (activrad * oTr.Fraction) -- Estimate active fraction length
+        local rTr = (oTr and (activrad * oTr.Fraction) or 0) -- Estimate active fraction length
         if(oTr and oTr.Hit and (rTr < trRad)) then local eTr = oTr.Entity
           if(eTr and eTr:IsValid()) then trRad, trID, trTr = rTr, ID, oTr end
         end
@@ -1702,7 +1702,7 @@ if(CLIENT) then
       local ghostcnt  = asmlib.GetAsmConvar("ghostcnt", "FLT")
       local igntype   = asmlib.GetAsmConvar("igntype" , "BUL")
       local spnflat   = asmlib.GetAsmConvar("spnflat" , "BUL")
-      local activrad  = asmlib.GetAsmConvar("activrad", "FLT")
+      local activrad  = math.abs(asmlib.GetAsmConvar("activrad", "FLT"))
       local maxlinear = asmlib.GetAsmConvar("maxlinear","FLT")
       local sizeucs   = math.Clamp(asmlib.GetAsmConvar("sizeucs", "FLT"),0,maxlinear)
       local nextx     = math.Clamp(asmlib.GetAsmConvar("nextx"  , "FLT"),0,maxlinear)

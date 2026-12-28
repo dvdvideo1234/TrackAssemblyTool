@@ -385,9 +385,10 @@ function TOOL:GetPointID()
   return self:GetClientNumber("pointid", 1), self:GetClientNumber("pnextid", 2)
 end
 
-function TOOL:GetActiveRadius()
+function TOOL:GetActiveRadius(bSign)
   local nMax = asmlib.GetAsmConvar("maxactrad", "FLT")
-  return math.Clamp(self:GetClientNumber("activrad", 0), 0, nMax)
+  local nRad = math.Clamp(self:GetClientNumber("activrad", 0), -nMax, nMax)
+  return (bSign and nRad or math.abs(nRad))
 end
 
 function TOOL:GetAngSnap()
@@ -1183,7 +1184,7 @@ function TOOL:HelixUpdate(stTrace, bPnt, bCao)
     tU[2]:Set(asmlib.GetNormalAngle(user, stTrace, surfsnap, angsnap))
   end
   -- Yaw is unused anyway so scale it and apply end angle
-  tU[3] = self:GetActiveRadius() -- Helix circle is the active radius
+  tU[3] = self:GetActiveRadius(true) -- Helix uses the sign to select the side
   tU[4] = self:GetCurveSamples() -- Helix base nodes are the curve samples
   tU[5] = Vector(nextx  , nexty  , nextz) -- Linear displacement from the offsets
   tU[6] = Angle(nextpic, nextyaw, nextrol) -- Angular displacements form angle offsets
@@ -2758,7 +2759,8 @@ function TOOL.BuildCPanel(CPanel)
   cvars.AddChangeCallback(sName, function(sV, vO, vN)
     pText:SetText(vN); pText:SetValue(vN) end, sName..sCall);
   asmlib.SetNumSlider(CPanel, "mass"    , iMaxDec, 0, asmlib.GetAsmConvar("maxmass"  , "FLT"))
-  asmlib.SetNumSlider(CPanel, "activrad", iMaxDec, 0, asmlib.GetAsmConvar("maxactrad", "FLT"))
+  local nMaxRad = asmlib.GetAsmConvar("maxactrad", "FLT")
+  asmlib.SetNumSlider(CPanel, "activrad", iMaxDec, -nMaxRad, nMaxRad)
   asmlib.SetNumSlider(CPanel, "stackcnt", 0      , 0, asmlib.GetAsmConvar("maxstcnt" , "INT"))
   asmlib.SetNumSlider(CPanel, "ghostcnt", 0      , 0, asmlib.GetAsmConvar("maxghcnt" , "INT"))
   asmlib.SetNumSlider(CPanel, "angsnap" , iMaxDec)

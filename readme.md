@@ -124,7 +124,7 @@ looking at. In this working mode the sliders have a different meaning:
 
 | Slider          | Variable                  | Meaning in `HELIX` mode                                        |
 |-----------------|---------------------------|----------------------------------------------------------------|
-| `Active radius` | `trackassembly_activrad`  | Multiplied by `10` for the helix radius. `40` is `400` units   |
+| `Active radius` | `trackassembly_activrad`  | Multiplied by `10` for the helix radius. Negative goes left    |
 | `Origin yaw`    | `trackassembly_nextyaw`   | Number of turns. Negative values start the track backwards     |
 | `Offset X/Y/Z`  | `trackassembly_next[x/y/z]` | Displacement for every full turn. Use `Z` for the climb      |
 | `Origin pitch`  | `trackassembly_nextpic`   | Bends the helix backward this many degrees for every full turn |
