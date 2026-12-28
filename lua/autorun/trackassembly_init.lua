@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.828"
+asmlib.TOOL_VERSION = "10.830"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -53,10 +53,10 @@ local gnServerControled = bit.bor(FCVAR_ARCHIVE, FCVAR_NOTIFY, FCVAR_PRINTABLEON
 
 ------------ CONFIGURE LOGGING ------------
 
-asmlib.SettingsLogs("SKIP"); asmlib.SettingsLogs("ONLY")
 asmlib.NewAsmConvar("logsmax", 0, nil, gnIndependentUsed, "Maximum logging lines being written before the counter is reset")
 asmlib.NewAsmConvar("logsbrs", 0, nil, gnIndependentUsed, "Maximum logging lines being written in every I/O write flush")
 asmlib.SetLogControl(asmlib.GetAsmConvar("logsmax","INT"), asmlib.GetAsmConvar("logsbrs","INT"))
+asmlib.SettingsLogs("SKIP"); asmlib.SettingsLogs("ONLY") -- Logging is ready so report the result
 
 ------------ BORDERS ------------
 

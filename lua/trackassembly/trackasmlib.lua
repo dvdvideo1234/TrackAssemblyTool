@@ -694,12 +694,10 @@ function SettingsLogs(sHash)
   if(S:Open(fName):IsDeny()) then return false end
   local sRow = S:GetLine()
   while(not S:IsDone()) do
+    sRow = sRow:Trim() -- The whole row is one pattern. Remove the new line
     if(not (IsBlank(sRow) or IsDisable(sRow))) then
-      local tS = ("%s+"):Explode(sRow, true)
-      for iD = 1, #tS do
-        tLogs.Size = tLogs.Size + 1
-        table.insert(tLogs, tS[iD])
-      end
+      tLogs.Size = tLogs.Size + 1
+      table.insert(tLogs, sRow)
     end; sRow = S:GetLine()
   end; if(S:Finish():IsDeny()) then return false end
   LogInstance("Success "..GetReport(sKey, fName)); return true
