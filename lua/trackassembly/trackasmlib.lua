@@ -5173,18 +5173,20 @@ function ExportTypeDSV(sType, sDelim)
   R:Write(tHea.Src:format(sFunc, tHew.Fmt:format(sPref,defR.Nick,sDelim):sub(2,-2), GetDateTime(), sMoDB))
   R:Write(tHea.Tco:format(defR.Nick, makR:GetColumnList(sDelim)))
   local qContents = {[defP.Nick] = P, [defA.Nick] = A, [defR.Nick] = R}
-  RunBuilderCount(function(makTab, iD)
+  if(not RunBuilderCount(function(makTab, iD)
     local defTab = makTab:GetDefinition()
     local conFsw, conCas = qContents[defTab.Nick], libCache[defTab.Name]
     qContents[defTab.Nick] = {F = conFsw, C = conCas, D = {}}; return true
-  end) -- Helper file cleanup function not to leave them open
+  end)) then P:Close(); A:Close(); R:Close()
+    LogInstance("Content setup fail "..GetReport(sType, sPref)); return end
+  -- Helper file cleanup function not to leave them open
   local function swCleanUp()
     for sT, tD in pairs(qContents) do if(tD.F) then
       tD.F:Flush(); tD.F:Close(); tD.F = nil
     end end -- Close the file and remove
   end
   if(sMoDB == "SQL") then
-    RunBuilderCount(function(makTab, iD)
+    if(not RunBuilderCount(function(makTab, iD)
       local defTab = makTab:GetDefinition()
       if(defTab.Nick == "ADDITIONS") then return true end
       local tCo = qContents[defTab.Nick]
@@ -5197,33 +5199,32 @@ function ExportTypeDSV(sType, sDelim)
           Q =  makTab:Select():Where(unpack(tQ.W)):Order(unpack(tQ.O)):Store(sID):Get(sID, qTy) end
         if(not IsHere(Q)) then
           LogInstance("Build statement failed "..GetReport(iTy,sTy),defTab.Nick); return false end
-        local qData = sql.Query(Q); if(not qData and isbool(qData)) then
+        local qTo = sql.Query(Q); if(not qTo and isbool(qTo)) then
           LogInstance("SQL exec error "..GetReport(iTy,sTy,sql.LastError(),Q), defTab.Nick); return false end
-        if(not IsHere(qData) or IsEmpty(qData)) then
+        if(not IsHere(qTo) or IsEmpty(qTo)) then
           LogInstance("No data found "..GetReport(Q)); return true end
-        local nR = #qData; tCo.F:Write(tHea.Qry:format(nR, Q))
+        local nR = #qTo; tCo.F:Write(tHea.Qry:format(nR, Q))
         for iR = 1, nR do
-          local aR = makTab:GetRowToArray(qData[iR])
-          if(not makTab:ArrayMatch(aR,true,"\"",true)) then swCleanUp(); return end
-          if(not makTab:Trigger("ExportDSV", aR)) then swCleanUp(); return end
+          local aR = makTab:GetRowToArray(qTo[iR])
+          if(not makTab:ArrayMatch(aR,true,"\"",true)) then swCleanUp(); return false end
+          if(not makTab:Trigger("ExportDSV", aR)) then swCleanUp(); return false end
           table.insert(tCo.D, aR)
           if(bPi and aR[cLn] == 1) then
-            local tCo = qContents[defA.Nick]
+            local tCo = qContents[defA.Nick] -- Data place holder
+            local qMo = makA:Match(GetStrip(aR[1]), 1, true)
             local sID = FORM_KEYSTMT:format(sFunc, defA.Nick)
-            local Q = makA:Get(sID, aR[1]); if(not IsHere(Q)) then local tQ = makA:GetQuery(sFunc)
-              Q = makA:Select():Where(unpack(tQ.W)):Order(unpack(tQ.O)):Store(sID):Get(sID, aR[1]) end
+            local Q = makA:Get(sID, qMo); if(not IsHere(Q)) then local tQ = makA:GetQuery(sFunc)
+              Q = makA:Select():Where(unpack(tQ.W)):Order(unpack(tQ.O)):Store(sID):Get(sID, qMo) end
             if(not IsHere(Q)) then swCleanUp()
-              LogInstance("Build statement failed "..GetReport(iTy,sTy),defA.Nick); return end
-            local qData = sql.Query(Q); if(not qData and isbool(qData)) then swCleanUp()
-              LogInstance("SQL exec error "..GetReport(iTy,sTy, sql.LastError(), Q), defA.Nick); return end
-            if(not IsHere(qData) or IsEmpty(qData)) then
-              LogInstance("No data found "..GetReport(Q)); return true end
-            if(IsHere(qA) and not IsEmpty(qA)) then
-              local nA = #qData; tCo.F:Write(tHea.Qry:format(nA, Q))
+              LogInstance("Build statement failed "..GetReport(iTy,sTy),defA.Nick); return false end
+            local qA = sql.Query(Q); if(not qA and isbool(qA)) then swCleanUp()
+              LogInstance("SQL exec error "..GetReport(iTy,sTy, sql.LastError(), Q), defA.Nick); return false end
+            if(IsHere(qA) and not IsEmpty(qA)) then -- Not every piece has additions
+              local nA = #qA; tCo.F:Write(tHea.Qry:format(nA, Q))
               for iA = 1, nA do
-                local aA = makA:GetRowToArray(qData[iA])
-                if(not makA:ArrayMatch(aA,true,"\"",true)) then swCleanUp(); return end
-                if(not makA:Trigger("ExportDSV", aA)) then swCleanUp(); return end
+                local aA = makA:GetRowToArray(qA[iA])
+                if(not makA:ArrayMatch(aA,true,"\"",true)) then swCleanUp(); return false end
+                if(not makA:Trigger("ExportDSV", aA)) then swCleanUp(); return false end
                 table.insert(tCo.D, aA)
               end
             end
@@ -5233,18 +5234,20 @@ function ExportTypeDSV(sType, sDelim)
         LogInstance("Component routine error", defTab.Nick)
         swCleanUp(); return false
       end; return true
-    end)
+    end)) then swCleanUp()
+      LogInstance("Export SQL fail "..GetReport(sType, sPref)); return end
   elseif(sMoDB == "LUA") then
-    RunBuilderCount(function(makTab, iD)
+    if(not RunBuilderCount(function(makTab, iD)
       local defTab = makTab:GetDefinition()
       if(defTab.Nick == "ADDITIONS") then return true end
       if(not makTab:Operator("ExportTypeDSV", makTab, qContents, sType)) then
         LogInstance("Cache manager error "..GetReport(sType, sPref), defTab.Nick)
         swCleanUp(); return false
       end; return true
-    end)
+    end)) then swCleanUp()
+      LogInstance("Export LUA fail "..GetReport(sType, sPref)); return end
   end
-  RunBuilderCount(function(makTab, iD)
+  if(not RunBuilderCount(function(makTab, iD)
     local defTab = makTab:GetDefinition()
     local conTab = qContents[defTab.Nick]
     local oF, tC = conTab.F, conTab.D; if(not IsHere(oF)) then
@@ -5255,7 +5258,9 @@ function ExportTypeDSV(sType, sDelim)
       oF:Write(table.concat(aRow, sDelim))
       oF:Write("\n")
     end; return true
-  end); swCleanUp()
+  end)) then swCleanUp()
+    LogInstance("Export write fail "..GetReport(sType, sPref)); return end
+  swCleanUp() -- Everything is written so close the files
   LogInstance("Success "..GetReport(sType, sPref))
 end
 

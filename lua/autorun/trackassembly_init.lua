@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.830"
+asmlib.TOOL_VERSION = "10.831"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -2525,7 +2525,7 @@ asmlib.NewTable("PHYSPROPERTIES",{
       local pN, pT = tProID.Name, tProID.Type
       local defTab = makTab:GetDefinition()
       local contR = tContent[defTab.Nick]
-      local tN, tC = contR.C[pN], {sType, unpack(tType)}
+      local tN, tC = (contR.C[pN] or {}), {sType, unpack(tType)}
       local tD = (tN[sType] or tN[sPref]); if(not asmlib.IsHere(tD)) then
         asmlib.LogInstance("Content missing "..asmlib.GetReport(sType, sPref), defTab.Nick); return true end
       if(not (tD and tD.Size and tD.Size > 0)) then
@@ -2553,7 +2553,7 @@ asmlib.NewTable("PHYSPROPERTIES",{
       local pN, pT = tProID.Name, tProID.Type
       local sType = asmlib.GetTypeNormal(sType)
       local sPref = asmlib.GetTypePrefix(sType)
-      local tN, qData, defTab = tCache[pN], {}, makTab:GetDefinition()
+      local tN, qData, defTab = (tCache[pN] or {}), {}, makTab:GetDefinition()
       local tR = (tN[sType] or tN[sPref]); if(not asmlib.IsHere(tR)) then
         asmlib.LogInstance("Content missing "..asmlib.GetReport(sType, sPref), defTab.Nick); return true end
       for iR = 1, tR.Size do local qRow = {}
