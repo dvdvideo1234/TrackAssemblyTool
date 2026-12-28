@@ -6,10 +6,12 @@ local M = {FS = {}} -- Virtual DATA folder
 
 ---------------- VECTOR ----------------
 local V = {}; V.__index = V
+local gF = require("ffi").new("float[1]") -- The game stores vectors and angles in single precision
+local function flt(n) gF[0] = n; return tonumber(gF[0]) end
 local function isv(v) return getmetatable(v) == V end
 function Vector(x, y, z)
   if(isv(x)) then x, y, z = x.x, x.y, x.z end
-  return setmetatable({x = x or 0, y = y or 0, z = z or 0}, V)
+  return setmetatable({x = flt(x or 0), y = flt(y or 0), z = flt(z or 0)}, V)
 end
 V.__add = function(a, b) return Vector(a.x + b.x, a.y + b.y, a.z + b.z) end
 V.__sub = function(a, b) return Vector(a.x - b.x, a.y - b.y, a.z - b.z) end
@@ -19,7 +21,7 @@ V.__mul = function(a, b) if(not isv(a)) then a, b = b, a end
 V.__div = function(a, n) return Vector(a.x / n, a.y / n, a.z / n) end
 V.__eq = function(a, b) return a.x == b.x and a.y == b.y and a.z == b.z end
 function V:Unpack() return self.x, self.y, self.z end
-function V:SetUnpacked(x, y, z) self.x, self.y, self.z = x, y, z end
+function V:SetUnpacked(x, y, z) self.x, self.y, self.z = flt(x), flt(y), flt(z) end
 function V:Set(b) self:SetUnpacked(b.x, b.y, b.z) end
 function V:Add(b) self:Set(self + b) end
 function V:Sub(b) self:Set(self - b) end
@@ -42,7 +44,7 @@ local A = {}; A.__index = A
 local function isa(a) return getmetatable(a) == A end
 function Angle(p, y, r)
   if(isa(p)) then p, y, r = p.p, p.y, p.r end
-  return setmetatable({p = p or 0, y = y or 0, r = r or 0}, A)
+  return setmetatable({p = flt(p or 0), y = flt(y or 0), r = flt(r or 0)}, A)
 end
 local function basis(a)
   local p, y, r = math.rad(a.p), math.rad(a.y), math.rad(a.r)
@@ -62,7 +64,7 @@ function A:Forward() return (basis(self)) end
 function A:Right() return (select(2, basis(self))) end
 function A:Up() return (select(3, basis(self))) end
 function A:Unpack() return self.p, self.y, self.r end
-function A:SetUnpacked(p, y, r) self.p, self.y, self.r = p, y, r end
+function A:SetUnpacked(p, y, r) self.p, self.y, self.r = flt(p), flt(y), flt(r) end
 function A:Set(b) self:SetUnpacked(b.p, b.y, b.r) end
 function A:Zero() self:SetUnpacked(0, 0, 0) end
 local function turn(v, k, d) local c, s = math.cos(math.rad(d)), math.sin(math.rad(d))
@@ -133,7 +135,8 @@ file = {
   Exists = function(n) return M.FS[n] ~= nil end, IsDir = function() return true end, CreateDir = function() end,
   Open = function(n, m) if(m:sub(1, 1) == "r") then if(not M.FS[n]) then return nil end
     elseif(m:sub(1, 1) == "w" or not M.FS[n]) then M.FS[n] = "" end
-    return setmetatable({n = n, p = (m:sub(1, 1) == "a" and #M.FS[n] or 0)}, F) end
+    return setmetatable({n = n, p = (m:sub(1, 1) == "a" and #M.FS[n] or 0)}, F) end,
+  Write = function(n, s) M.FS[n] = s end, Delete = function(n) M.FS[n] = nil end
 }
 
 ---------------- EVERYTHING ELSE ----------------

@@ -1,0 +1,9 @@
+name: GLuaTest
+on: [push, pull_request]
+jobs:
+  gluatest:
+    uses: CFC-Servers/GLuaTest/.github/workflows/run_tests.yml@main
+    with:
+      usage-ping: false
+      # GLuaTest searches only in lua/tests so copy the test files there
+      additional-setup: mkdir -p garrysmod_override/addons/project/lua/tests/trackassembly && cp project/data/trackassembly/tools/tests/gluatest/*.lua garrysmod_override/addons/project/lua/tests/trackassembly/
