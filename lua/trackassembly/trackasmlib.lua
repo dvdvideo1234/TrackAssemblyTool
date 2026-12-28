@@ -1213,7 +1213,7 @@ function GetQueue(sKey)
     if(not (mE.P and mE.P:IsValid())) then -- There is no valid player for task
       LogInstance("Player invalid "..GetReport(mE.D, mE.P), mKey); return self end
     if(fFoo ~= nil and not isfunction(fFoo)) then
-      LogInstance("Start routine invalid "..GetReport(oD, fFoo), mKey); return self end
+      LogInstance("Start routine invalid "..GetReport(mE.D, fFoo), mKey); return self end
     mE.S = fFoo; return self
   end
   -- Calls a function when the task finishes processing
@@ -1223,7 +1223,7 @@ function GetQueue(sKey)
     if(not (mE.P and mE.P:IsValid())) then -- There is no valid player for task
       LogInstance("Player invalid "..GetReport(mE.D, mE.P), mKey); return self end
     if(fFoo ~= nil and not isfunction(fFoo)) then
-      LogInstance("Start routine invalid "..GetReport(oD, fFoo), mKey); return self end
+      LogInstance("Start routine invalid "..GetReport(mE.D, fFoo), mKey); return self end
     mE.E = fFoo; return self
   end
   -- Execute the current task at the queue beginning
@@ -1516,10 +1516,10 @@ function GetScreen(sW, sH, eW, eH, conClr, sKey)
     return (Text.ScrW + (tonumber(nW) or 0)), (Text.ScrH + (tonumber(nH) or 0))
   end
   function self:GetTextLast(nX, nY)
-    return (Text.LstW + (tonumber(nW) or 0)), (Text.LstH + (tonumber(nH) or 0))
+    return (Text.LstW + (tonumber(nX) or 0)), (Text.LstH + (tonumber(nY) or 0))
   end
   function self:GetTextCenter(nX, nY)
-    return (Text.DrxC + (tonumber(nW) or 0)), (Text.DryC + (tonumber(nH) or 0))
+    return (Text.DrxC + (tonumber(nX) or 0)), (Text.DryC + (tonumber(nY) or 0))
   end
   function self:DrawText(sText, keyCl, sMeth, tArgs)
     local sMeth, tArgs = self:GetDrawParam(sMeth,tArgs,"TXT")
@@ -1933,7 +1933,7 @@ function GetBeautify()
         if(IsHere(fNu) and IsHere(bNu)) then
           LogInstance("Cut "..GetReport(fNu, bNu, msConv), msLogs)
           msConv = msConv:gsub(msConv:sub(fNu, bNu), "", 1)
-        else LogInstance("Cut mismatch "..GetReport(fNu, bNu, sModel), msLogs); end
+        else LogInstance("Cut mismatch "..GetReport(fNu, bNu, msConv), msLogs); end
         iC, iN = (iC + 2), (iN + 2)
       end
     end -- Replace the unneeded parts by finding an in-string msConv
@@ -2291,7 +2291,7 @@ function SetComboBoxClipboard(pnCombo)
   local sV = pnCombo:GetValue()
   local iD = pnCombo:GetSelectedID()
   local sT = pnCombo:GetOptionText(iD)
-  local sS = GetEmpty(sT, nil, sV, gsNoAV)
+  local sS = GetEmpty(sT, nil, sV, MISS_NOAV)
   SetClipboardText(sS)
 end
 
@@ -2322,7 +2322,7 @@ function SetComboBoxList(cPanel, sVar)
       local sPrv = (sBase..sDiv..sI:lower())
       pItem:AddChoice(language.GetPhrase(sPrv), sI, false, sIco)
     end
-  else LogInstance("Missing "..GetReport(sNam)) end
+  else LogInstance("Missing "..GetReport(sVar)) end
 end
 
 function SetButton(cPanel, sVar)
@@ -3818,7 +3818,7 @@ function NewTable(sTable,defTab,bReload,bDelete)
         LogInstance("Table create index: "..qInx,tabDef.Nick)
       end
     else
-      LogInstance("Table create check fail "..GetReport(sql.LastError(), vQ), tabDef.Nick)
+      LogInstance("Table create check fail "..GetReport(sql.LastError(), tabDef.Name), tabDef.Nick)
       return self:Remove(false) -- Clear table when it is not created by the first pass
     end
     vO = self:Delete():Get(); if(not IsHere(vO)) then
@@ -4190,7 +4190,7 @@ function ExportSyncDB(sDelim)
     local tCache = libCache[defTab.Name]; if(not IsHere(tCache)) then
       LogInstance("Cache missing "..GetReport(sHew)); F:Flush(); F:Close(); return false end
     if(not makTab:Operator(sFunc, makTab, tCache, qData, sDelim)) then F:Flush(); F:Close()
-      LogInstance("Cache manager error "..GetReport(sHew,sR)); return false end
+      LogInstance("Cache manager error "..GetReport(sHew)); return false end
   end
   local coTy, cT = makTab:GetColumnName(2)
   for iD = 1, #qData do local qRow = qData[iD]
@@ -4356,7 +4356,7 @@ function ExportDSV(sTable, sPref, sDelim, bExp)
     local tCache = libCache[defTab.Name]; if(not IsHere(tCache)) then F:Flush(); F:Close()
       LogInstance("Cache missing "..GetReport(sHew, fName), sTable); return false end
     if(not makTab:Operator(sFunc, makTab, tCache, qData, fPref, sDelim)) then F:Flush(); F:Close()
-      LogInstance("Cache manager error "..GetReport(sHew, fName, sR), sTable); return false end
+      LogInstance("Cache manager error "..GetReport(sHew, fName), sTable); return false end
   end
   for iR = 1, #qData do local aRow = makTab:GetRowToArray(qData[iR])
     if(not makTab:ArrayMatch(aRow, true, "\"", true)) then F:Flush(); F:Close(); return false end
@@ -4754,7 +4754,7 @@ end
 ]]
 function SetAdditionsRUN(sModel, qList)
   local makTab = GetBuilderNick("ADDITIONS"); if(not IsHere(makTab)) then
-    LogInstance("Table builder missing "..GetReport(qModel)); return false end
+    LogInstance("Table builder missing "..GetReport(sModel)); return false end
   local defTab = makTab:GetDefinition(); if(not IsHere(defTab)) then
     LogInstance("Table definition missing "); return false end
   local sMoDB = MODE_DATABASE -- Read database mode
@@ -4855,7 +4855,7 @@ function ExportTypeRUN(sType, bSet)
         LogInstance("Cache missing",defTab.Nick); return false end
       if(not RunComponentType(sType, function(iTy, sTy)
         if(not makTab:Operator(sFunc, sTy, makTab, cahTab, qContents[defTab.Nick])) then
-          LogInstance("Cache manager error "..GetReport(iTy, sTy, sR),defTab.Nick); return false end
+          LogInstance("Cache manager error "..GetReport(iTy, sTy),defTab.Nick); return false end
         return true end)) then LogInstance("Component error", defTab.Nick); return end; return true
     end)
   end
@@ -5849,7 +5849,7 @@ function GetPropSkin(oEnt)
     LogInstance("Entity other type"); return "" end
   local nRes = tonumber(oEnt:GetSkin()); if(not IsHere(nRes)) then
     LogInstance("Skin number mismatch"); return "" end
-  LogInstance("Success "..tostring(skEn)); return tostring(math.floor(nRes))
+  LogInstance("Success "..tostring(nRes)); return tostring(math.floor(nRes))
 end
 
 --[[
@@ -6103,7 +6103,7 @@ function GetConstraintInfo(tC, iD)
     -- When still empty extract from constraint
     if(IsOther(eO)) then
       if(tC.Constraint:IsConstraint()) then
-        local E1, E2 = vC.Constraint:GetConstrainedEntities()
+        local E1, E2 = tC.Constraint:GetConstrainedEntities()
         local tE = {E1, E2}; eO = tE[iD]
         LogInstance("Obtained from "..GetReport(iD, tC.Type))
          -- Extract first constrained entity

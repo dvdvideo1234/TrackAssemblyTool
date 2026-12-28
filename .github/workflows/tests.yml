@@ -1,0 +1,11 @@
+name: Tests
+on: [push, pull_request]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Install LuaJIT and SQLite
+      run: sudo apt-get update && sudo apt-get install -y luajit libsqlite3-0
+    - name: Run tests
+      run: luajit data/trackassembly/tools/tests/run.lua
