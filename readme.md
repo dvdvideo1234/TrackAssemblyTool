@@ -180,6 +180,13 @@ Jump to: [All modes](#controls-available-in-all-modes) | [`SNAP`](#snap-general-
 | `ALT` + `E`                    | Closes the last opened tool frame                                                |
 | Hold mouse middle              | Opens the radial menu for changing the mode when `Enable radial menu` is checked |
 
+The same sliders do different things in every mode, so each mode below has its own table with their meaning.
+The offsets go this way when their values are positive:
+  * `Offset X`, `Offset Y` and `Offset Z` move forward, right and up
+  * `Origin pitch`, `Origin yaw` and `Origin roll` turn up, right and lean right
+
+Negative values go the opposite way. `HELIX` is an exception and uses them in its own way. Press `V Reset variables V` in the tool panel to clear all of them.
+
 ##### `SNAP`: General spawn/snap pieces
 | Press          | Looking at          | What it does                                                           |
 |----------------|---------------------|------------------------------------------------------------------------|
@@ -195,11 +202,24 @@ Jump to: [All modes](#controls-available-in-all-modes) | [`SNAP`](#snap-general-
 | `SHIFT + R`    | Piece               | Selects the piece as an anchor. New pieces are constrained to it       |
 | `SHIFT + R`    | World               | Clears the anchor. Selects the world if `Update anchor on spawn` is on |
 
+In this working mode the options have the following meaning:
+
+| Option                   | Variable                          | Meaning in `SNAP` mode                                  |
+|--------------------------|-----------------------------------|---------------------------------------------------------|
+| `Active radius`          | `trackassembly_activrad`          | How close to an active point the piece snaps            |
+| `Pieces count`           | `trackassembly_stackcnt`          | Number of pieces to create when stacking                |
+| `Ghosts count`           | `trackassembly_ghostcnt`          | Pieces to preview. Use `0` to disable it                |
+| `Angular alignment`      | `trackassembly_angsnap`           | Rounds the spawn angle on the map to this step          |
+| `Offset X/Y/Z`           | `trackassembly_next[x/y/z]`       | Moves the piece away from the point where it is snapped |
+| `Origin pitch/yaw/roll`  | `trackassembly_next[pic/yaw/rol]` | Turns the piece around the point where it is snapped    |
+| `Apply linear on first`  | `trackassembly_applinfst`         | Linear offsets only for the first stacked piece         |
+| `Apply angular on first` | `trackassembly_appangfst`         | Angular offsets only for the first stacked piece        |
+
+Set an angular offset and stack some pieces to create a turn or a climb. Every piece continues from the last one.
+
 Some useful tips when snapping:
-  * The piece is snapped when you are looking closer to an active point than the `Active radius` slider value
   * Check `Ignore track type` to snap pieces of different types to each other
   * Check `Draw adviser` to display the coordinate system of the traced active point
-  * Set `Ghosts count` above zero to preview the pieces before you spawn them
   * Stacking needs a piece that has at least two active points
   * The frequently used pieces can be [searched][ref-search] by `MODEL`, `TYPE`, `NAME` and `LAST_USED`
 
@@ -211,6 +231,18 @@ Works like `SNAP`, but the piece is placed where the rays of two active points m
 | `SHIFT + R` | Piece        | Selects the closest active point as a relation ray                           |
 | `SHIFT + R` | World        | Clears the relation ray                                                      |
 | `LEFT`      | Active point | Spawns the piece at the intersection. Snaps it when there is no relation ray |
+
+In this working mode the options have the following meaning:
+
+| Option                   | Variable                          | Meaning in `CROSS` mode                              |
+|--------------------------|-----------------------------------|------------------------------------------------------|
+| `Active radius`          | `trackassembly_activrad`          | How close to an active point its ray is used         |
+| `Offset X/Y/Z`           | `trackassembly_next[x/y/z]`       | Moves the piece from the intersection. `Y` goes left |
+| `Origin pitch/yaw/roll`  | `trackassembly_next[pic/yaw/rol]` | Turns the piece around the snapped active point      |
+| `Apply linear on first`  | `trackassembly_applinfst`         | Clamps linear offsets in a box made from the rays    |
+| `Apply angular on first` | `trackassembly_appangfst`         | Uses the traced ray direction for the linear offsets |
+
+The `Pieces count` slider is not used here, because only one piece fits the intersection.
 
 ##### `CURVE` and `TURN`: Segmented track curves
 Place at least two nodes, then spawn the track along the curve that they define.
@@ -238,6 +270,29 @@ The piece you are holding must be a straight track. The `LEFT` button works only
   * Has different active point and next active point, which are not at the same place
   * Is not a curve, U-turn or a ramp
 
+In these working modes the sliders have a different meaning:
+
+| Slider                  | Variable                          | Meaning in `CURVE` and `TURN` mode                             |
+|-------------------------|-----------------------------------|----------------------------------------------------------------|
+| `Active radius`         | `trackassembly_activrad`          | How close to a node `SHIFT + RIGHT` copies its offsets         |
+| `Pieces count`          | `trackassembly_stackcnt`          | Maximum pieces to spawn. Use `0` for the whole curve           |
+| `Ghosts count`          | `trackassembly_ghostcnt`          | Maximum pieces to preview along the curve                      |
+| `Angular alignment`     | `trackassembly_angsnap`           | Rounds the angle of a node placed on the map to this step      |
+| `Offset X/Y/Z`          | `trackassembly_next[x/y/z]`       | Moves the node you are placing. Use `Z` to lift the track      |
+| `Origin pitch/yaw/roll` | `trackassembly_next[pic/yaw/rol]` | Turns the node you are placing. Use `roll` to bank the track   |
+| `Super elevation`       | `trackassembly_crvsuprev`         | Banks the track in the corners. Use `1` for up to `45` degrees |
+| `Curvature turn`        | `trackassembly_crvturnlm`         | Turn limit between two pieces. Closer to `1` is more strict    |
+| `Curvature lean`        | `trackassembly_crvleanlm`         | Lean limit between two pieces. Closer to `1` is more strict    |
+| `Curve samples`         | `trackassembly_curvsmple`         | Number of points calculated between two nodes                  |
+| `Curve factor`          | `trackassembly_curvefact`         | Changes how tight the curve is. Works only in `CURVE`          |
+
+The offsets are used at the moment when you place a node. Moving the sliders later does not change the nodes that
+are already there. When you use `E` on a track piece, `Offset Z` is updated with the height of its active point.
+
+The first six rows are in the tool panel. The super elevation and the curvature limits
+are in the `User` settings and the curve samples and factor are in the `Admin` settings of the `Utilities` tab.
+The super elevation is not used when `Spawn horizontally` is checked. The curvature limits are also used in `HELIX`.
+
 ##### `OVER`: Surface normal flip over
 Select the pieces you want to mirror, then flip them all at once.
 
@@ -251,6 +306,17 @@ Select the pieces you want to mirror, then flip them all at once.
 
 When the traced piece is the same as the one you are holding, `SHIFT + LEFT` uses the point where the rays of
 its two selected active points meet. When the list is empty, `LEFT` and `R` work like in `SNAP` without stacking.
+
+In this working mode the options have a different meaning:
+
+| Option                  | Variable                          | Meaning in `OVER` mode                                      |
+|-------------------------|-----------------------------------|-------------------------------------------------------------|
+| `Offset X/Y/Z`          | `trackassembly_next[x/y/z]`       | Moves the origin that the pieces are flipped over           |
+| `Origin pitch/yaw/roll` | `trackassembly_next[pic/yaw/rol]` | Turns the direction that the pieces are flipped over        |
+| `Ghosts count`          | `trackassembly_ghostcnt`          | Maximum pieces from the list to preview                     |
+| `Spawn horizontally`    | `trackassembly_spnflat`           | Keeps the height of the pieces. Otherwise it is flipped too |
+
+The `Active radius` and `Pieces count` sliders are not used when there are pieces in the list.
 
 ##### `HELIX`: Helix segment interpolation
 Pick a straight track piece, adjust the sliders below, then create the helix where you are looking at.
