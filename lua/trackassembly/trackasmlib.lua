@@ -3153,6 +3153,8 @@ function NewTable(sTable,defTab,bReload,bDelete)
     end
   end; table.insert(libQTable, tabDef.Nick)
   libCache[tabDef.Name] = {}; libQTable[tabDef.Nick] = self
+  -- Last line ID by primary key. The table must be empty in the beginning
+  local tLine = ((sMoDB == "LUA" or bReload or bDelete) and {} or nil)
   -- Read table definition
   function self:GetDefinition(vK)
     if(vK) then return tabDef[vK] end; return tabDef
@@ -3747,7 +3749,9 @@ function NewTable(sTable,defTab,bReload,bDelete)
       end
       local qRez = sql.Query(Q); if(not qRez and isbool(qRez)) then
         LogInstance("SQL exec error "..GetReport(sql.LastError(), Q),qtDef.Nick); return false end
-    end -- Clear the entry from the table cache too
+    end -- Start counting the line ID from the beginning
+    if(tLine) then if(snPK) then tLine[self:Match(snPK, 1)] = nil else table.Empty(tLine) end end
+    -- Clear the entry from the table cache too
     local tCache = libCache[qtDef.Name]; if(not IsHere(tCache)) then
       LogInstance("Cache missing",qtDef.Nick); return false end
     return self:Operator(sFunc, self, tCache, snPK)
@@ -3765,6 +3769,12 @@ function NewTable(sTable,defTab,bReload,bDelete)
       return false -- Print all other values when the model is missing
     end -- Read the log source format and reduce the number of concatenations
     if(not self:Trigger(sFunc, arLine)) then return false end
+    local iD = self:GetColumnID("LINEID") -- Must be sequential in every database mode
+    local snPK, nID = self:Match(arLine[1], 1), self:Match(arLine[iD], iD)
+    if(not IsHere(snPK)) then -- If primary key becomes a number
+      LogInstance("Primary key mismatch "..GetReport(arLine[1], qtDef[1][1], snPK), qtDef.Nick); return false end
+    if(tLine and nID ~= ((tLine[snPK] or 0) + 1)) then
+      LogInstance("Sequential mismatch "..GetReport(arLine[iD], snPK), qtDef.Nick); return false end
     if(sMoDB == "SQL") then
       if(not self:ArrayMatch(arLine, true)) then return false end
       local qIndx = FORM_KEYSTMT:format(sFunc, qtDef.Nick)
@@ -3773,14 +3783,12 @@ function NewTable(sTable,defTab,bReload,bDelete)
       if(not Q) then LogInstance("Build statement failed "..GetReport(qIndx,arLine[1]),qtDef.Nick); return false end
       local qRez = sql.Query(Q); if(not qRez and isbool(qRez)) then
          LogInstance("Execution error "..GetReport(sql.LastError(), Q),qtDef.Nick); return false end
-      return true -- The dynamic statement insertion was successful
-    elseif(sMoDB == "LUA") then local snPK = self:Match(arLine[1],1)
-      if(not IsHere(snPK)) then -- If primary key becomes a number
-        LogInstance("Primary key mismatch "..GetReport(arLine[1], qtDef[1][1], snPK), qtDef.Nick); return false end
+    elseif(sMoDB == "LUA") then
       local tCache = libCache[qtDef.Name]; if(not IsHere(tCache)) then
         LogInstance("Cache missing",qtDef.Nick); return false end
       if(not self:Operator(sFunc, self, tCache, snPK, arLine)) then return false end
-    end; return true -- The dynamic cache population was successful
+    end; if(tLine) then tLine[snPK] = nID end
+    return true -- The record is stored successfully
   end
   -- When database mode is SQL create a table in sqlite
   if(sMoDB == "SQL") then local vO
@@ -3913,9 +3921,9 @@ function CacheQueryPiece(sModel)
       local coO , coA = makTab:GetColumnName(6), makTab:GetColumnName(7)
       for iCnt = 1, stData.Size do
         local qRec = qData[iCnt]; if(iCnt ~= tonumber(qRec[coID])) then
-          LogInstance("Sequential mismatch "..GetReport(iCnt,sModel)); return nil end
+          LogInstance("Sequential mismatch "..GetReport(iCnt,sModel)); stData.Size = 0; return nil end
         if(not IsHere(RegisterPOA(stData,iCnt, qRec[coP], qRec[coO], qRec[coA]))) then
-          LogInstance("Cannot process offset "..GetReport(iCnt, sModel)); return nil
+          LogInstance("Cannot process offset "..GetReport(iCnt, sModel)); stData.Size = 0; return nil
         end
       end; stData = makTab:TimerAttach(sFunc, defTab.Name, sModel); return stData
     elseif(sMoDB == "LUA") then LogInstance("Record missing: "..sModel); return nil end
@@ -3957,7 +3965,7 @@ function CacheQueryAdditions(sModel)
       local coMo, coID = makTab:GetColumnName(1), makTab:GetColumnName(4)
       for iCnt = 1, stData.Size do
         local qRec = qData[iCnt]; qRec[coMo] = nil; if(iCnt ~= tonumber(qRec[coID])) then
-          LogInstance("Sequential mismatch "..GetReport(iCnt,sModel)); return nil end
+          LogInstance("Sequential mismatch "..GetReport(iCnt,sModel)); stData.Size = 0; return nil end
         stData[iCnt] = {}; for col, val in pairs(qRec) do stData[iCnt][col] = val end
       end; stData = makTab:TimerAttach(sFunc, defTab.Name, sModel); return stData
     elseif(sMoDB == "LUA") then LogInstance("Record missing"); return nil end
@@ -4088,7 +4096,7 @@ function CacheQueryProperty(sType)
         stName.Slot, stName.Size = sType, #qData
         for iCnt = 1, stName.Size do
           local qRec = qData[iCnt]; if(iCnt ~= tonumber(qRec[coID])) then
-            LogInstance("Sequential mismatch "..GetReport(iCnt,sType)); return nil end
+            LogInstance("Sequential mismatch "..GetReport(iCnt,sType)); stName.Size = 0; return nil end
           stName[iCnt] = qRec[coNm] -- Properties are stored as arrays of strings
         end
         LogInstance("Save >> "..GetReport(sType, pN))

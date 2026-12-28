@@ -135,4 +135,38 @@ Mode("Refresh updates the cached properties", function(sMode) local asmlib = Loa
   S.True(asmlib.ImportDSV("PHYSPROPERTIES", true, sP, nil, nil, true), "Import")
   S.Equal(asmlib.CacheQueryProperty("Type B")[1], "mud", "After"); S.Equal(asmlib.CacheQueryProperty().Size, 2, "Types after") end)
 
+for sW, tID in pairs({
+  ["skipped"] = {1, 3, Good = 1}, ["repeated"] = {1, 2, 2, 3, Good = 3}, ["reversed"] = {2, 1, Good = 1},
+  ["zero"] = {0, 1, Good = 1}, ["fractional"] = {1, 1.5, 2, Good = 2}}) do
+  Mode("Record having "..sW.." line ID", function(sMode) local asmlib = Load(sMode, true)
+    for _, sN in ipairs(tNam) do local oB, nG = asmlib.GetBuilderNick(sN), 0
+      for _, iD in ipairs(tID) do local t = {unpack(tRow[sN][1])}; t[oB:GetColumnID("LINEID")] = iD
+        if(oB:Record(t)) then nG = nG + 1 end end
+      S.Equal(nG, tID.Good, sN.." recorded"); S.Equal(select(2, Dump(asmlib, sN)), nG, sN.." rows")
+    end end)
+end
+Mode("Record denied for all rows leaves nothing", function(sMode) local asmlib = Load(sMode)
+  for _, sN in ipairs(tNam) do local oB, sA = asmlib.GetBuilderNick(sN), Dump(asmlib, sN)
+    for iD = 2, 3 do local t = {unpack(tRow[sN][1])}
+      t[1], t[oB:GetColumnID("LINEID")] = "models/test/bad.mdl", iD; S.Equal(oB:Record(t), false, sN) end
+    S.Equal(asmlib.ExportDSV(sN, sP), true, sN.." export"); S.Equal(Dump(asmlib, sN), sA, sN) end
+  S.Equal(asmlib.CacheQueryProperty().Size, 2, "Types")
+  S.Equal(asmlib.CacheQueryPiece("models/test/bad.mdl"), nil, "Piece") end)
+Mode("Record starts again after the key is erased", function(sMode) local asmlib = Load(sMode)
+  for _, sN in ipairs(tNam) do local oB, r = asmlib.GetBuilderNick(sN), tRow[sN][1]
+    S.Equal(oB:Record({unpack(r)}), false, sN.." repeated"); S.True(oB:Erase(r[1]), sN.." erase")
+    S.Equal(oB:Record({unpack(r)}), true, sN.." first") end end)
+Mode("Pieces with different letter case are the same", function(sMode) local asmlib = Load(sMode, true)
+  local oB = asmlib.GetBuilderNick("PIECES")
+  S.True(oB:Record({"models/test/a.mdl", "Type A", "A", 1, "", "", "", ""}), "First")
+  S.True(oB:Record({"MODELS/Test/A.mdl", "Type A", "A", 2, "", "", "", ""}), "Second")
+  S.Equal(asmlib.CacheQueryPiece("models/test/a.mdl").Size, 2, "Points") end)
+Test("Wrong rows in the SQL table are never used", function() local asmlib = Load("SQL")
+  local sM, sT, sR = "models/test/a.mdl", "Type A", "UPDATE "..S.Row.."%s SET LINEID = 7 WHERE LINEID = %d;"
+  for i, sN in ipairs(tNam) do S.True(sql.Query(sR:format(sN, i == 2 and 1 or 2)) ~= false, sN) end
+  for iD = 1, 3 do -- The result must not depend on the cache
+    S.Equal(asmlib.CacheQueryPiece(sM), nil, "Piece "..iD); S.Equal(asmlib.CacheQueryAdditions(sM), nil, "Additions "..iD)
+    S.Equal(asmlib.CacheQueryProperty(sT), nil, "Properties "..iD) end
+end, nil, S.SQL())
+
 return {groupName = "Track Assembly database", cases = tCase, afterEach = S.Clean}
