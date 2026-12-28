@@ -4419,6 +4419,7 @@ function ImportDSV(sTable, bComm, sPref, sDelim, bExp, bRef)
     sql.Query(makTab:Begin():Get()); LogInstance("Begin "..GetReport(sHew,fName), sTable)
   end
   local sRow, iD = F:GetLine(), makTab:GetColumnID("LINEID")
+  local tID, nErr = {}, 0 -- Last line ID by primary key and rows skipped
   while(not F:IsDone()) do
     if(not (IsBlank(sRow) or IsDisable(sRow))) then
       local aRow = sDelim:Explode(sRow)
@@ -4427,15 +4428,20 @@ function ImportDSV(sTable, bComm, sPref, sDelim, bExp, bRef)
       if(#aRow ~= defTab.Size) then F:Deny()
         LogInstance("Internal data mismatch "..GetReport(sHew, sRow), sTable); break end
       if(not makTab:Trigger(sFunc, aRow)) then F:Deny(); break end
-      if(bRef and (tonumber(aRow[iD]) or 0) == 1) then
-        if(bComm) then makTab:Erase(aRow[1]) end
+      -- The table index needs line ID being sequential for every primary key
+      local vK, nID = makTab:Match(aRow[1],1,false,"",true,true), tonumber(aRow[iD])
+      if(not IsHere(vK) or nID ~= ((tID[vK] or 0) + 1)) then nErr = nErr + 1
+        LogInstance("Scatter line ID "..GetReport(sHew, aRow[iD], aRow[1], fName), sTable)
+      else tID[vK] = nID -- Skip the wrong rows and keep the others
+        if(bComm and bRef and nID == 1) then makTab:Erase(aRow[1]) end
+        if(bComm and not makTab:Record(aRow)) then nErr = nErr + 1 end
       end
-      if(bComm) then makTab:Record(aRow) end
     end; sRow = F:GetLine()
   end
   if(bComm and sMoDB == "SQL") then -- Always close the transaction
     sql.Query(makTab:Commit():Get()); LogInstance("Commit "..GetReport(sHew, fName), sTable) end
   if(F:Finish():IsDeny()) then return false end
+  if(nErr > 0) then LogInstance("Skipped rows "..GetReport(sHew, nErr, fName), sTable); return false end
   LogInstance("Success "..GetReport(sHew,fName), sTable); return true
 end
 
@@ -4738,8 +4744,8 @@ function ProcessDSV(sDelim)
         end -- Category is loaded in prior to be able to fill missing gaps
         if(not file.Exists(GetConcat(sDsv, srGen), "DATA")) then
           if(file.Exists(GetConcat(sDsv, srDsv), "DATA")) then
-            if(not ImportDSV(defTab.Nick, true, prf)) then
-              LogInstance("Failed "..GetReport(prf, srDsv), defTab.Nick); return false end
+            if(not ImportDSV(defTab.Nick, true, prf)) then -- Continue with the other tables
+              LogInstance("Failed "..GetReport(prf, srDsv), defTab.Nick) end
           else LogInstance("Missing "..GetReport(prf, srDsv), defTab.Nick) end
         else LogInstance("Generic "..GetReport(prf, srGen), defTab.Nick) end
         return true

@@ -5,5 +5,9 @@ jobs:
     uses: CFC-Servers/GLuaTest/.github/workflows/run_tests.yml@main
     with:
       usage-ping: false
-      # GLuaTest searches only in lua/tests so copy the test files there
-      additional-setup: mkdir -p garrysmod_override/addons/project/lua/tests/trackassembly && cp project/data/trackassembly/tools/tests/gluatest/*.lua garrysmod_override/addons/project/lua/tests/trackassembly/
+      timeout: "5"
+      # GLuaTest searches only in lua/tests so copy the test files there. The templates are used by the tests
+      additional-setup: |
+        mkdir -p garrysmod_override/addons/project/lua/tests/trackassembly garrysmod_override/data/trackassembly/set
+        cp project/data/trackassembly/tools/tests/gluatest/*.lua garrysmod_override/addons/project/lua/tests/trackassembly/
+        cp project/data/trackassembly/set/z_auto*.txt garrysmod_override/data/trackassembly/set/

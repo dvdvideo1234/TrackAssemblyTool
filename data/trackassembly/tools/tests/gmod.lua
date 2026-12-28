@@ -136,11 +136,16 @@ function F:Seek(p) self.p = p end
 function F:Flush() end
 function F:Close() end
 file = {
-  Exists = function(n) return M.FS[n] ~= nil end, IsDir = function() return true end, CreateDir = function() end,
+  Exists = function(n, p) return file.Read(n, p) ~= nil end, IsDir = function() return true end, CreateDir = function() end,
   Open = function(n, m) if(m:sub(1, 1) == "r") then if(not M.FS[n]) then return nil end
     elseif(m:sub(1, 1) == "w" or not M.FS[n]) then M.FS[n] = "" end
     return setmetatable({n = n, p = (m:sub(1, 1) == "a" and #M.FS[n] or 0)}, F) end,
-  Read = function(n) return M.FS[n] end,
+  Read = function(n, p) if(p ~= "LUA") then return M.FS[n] end
+    local f = M.Root and io.open(M.Root..(n:gsub("^tests/trackassembly/", "../data/trackassembly/tools/tests/gluatest/")), "rb")
+    if(f) then local s = f:read("*a"); f:close(); return s end end,
+  Find = function(n) local t, d = {}, n:match("^(.*/)") -- Files in one folder
+    for k in pairs(M.FS) do if(k:match("^(.*/)") == d) then t[#t + 1] = k:match("[^/]*$") end end
+    table.sort(t); return t, {} end,
   Write = function(n, s) M.FS[n] = s end, Delete = function(n) M.FS[n] = nil end
 }
 
@@ -155,4 +160,9 @@ function CompileString(s, n) return loadstring(s, n) end
 util = {IsValidModel = function() return true end, IsModelLoaded = function() return true end, PrecacheModel = none}
 language = {GetPhrase = function(s) return s end}
 bit = require("bit")
+function M.Server(sR) M.Root = sR.."lua/" -- Files which are present on the test server
+  for _, s in ipairs({"run", "set"}) do local n = "trackassembly/set/z_auto"..s.."_[trackassembly].txt"
+    local f = io.open(sR.."data/"..n, "rb"); if(f) then M.FS[n] = f:read("*a"); f:close() end end
+  function include(n) return assert(loadstring(file.Read(n, "LUA"), "@"..n))() end
+end
 return M
