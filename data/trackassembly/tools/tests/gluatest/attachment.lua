@@ -53,12 +53,15 @@ Mode("Same place with different direction is valid", function(sMode)
   S.Equal(S.Wrong(Load(sMode, {"!front", "!front"}, {"!turn", "!turn"}), sMod), nil) end)
 Mode("Attachment and coordinates in the same place are an error", function(sMode)
   S.Equal(S.Wrong(Load(sMode, {"!front", "!front"}, {"64,0,8", ""}), sMod), "points 1 and 2 are the same") end)
-Mode("Missing attachment is an error", function(sMode)
-  S.Equal(S.Wrong(Load(sMode, {"!front", "!front"}, {"!none", "!none"}), sMod), "missing attachment !none in point 2") end)
-Mode("Missing attachment uses the coordinates after the symbol", function(sMode)
-  local asmlib, oRec = Load(sMode, {"!1,2,3", "!0,90,0"}); local tP = asmlib.LocatePOA(oRec, 1)
-  S.True(tP.O:IsSame(1, 2, 3), "Origin "..tP.O:String()); S.True(tP.A:IsSame(0, 90, 0), "Angle "..tP.A:String())
-  S.Equal(S.Wrong(asmlib, sMod), nil, "Valid piece") end)
+Mode("Missing attachment is used as a vector and an angle", function(sMode)
+  for sR, tV in pairs({["!1,2,3"] = {1, 2, 3}, ["!0,90,0"] = {0, 90, 0},
+    ["!1"] = {1, 0, 0}, ["!2"] = {2, 0, 0}, ["!none"] = {0, 0, 0}}) do
+    local asmlib, oRec = Load(sMode, {sR, sR}); local tP = asmlib.LocatePOA(oRec, 1)
+    S.True(tP.O:IsSame(tV), "Origin "..sR.." "..tP.O:String())
+    S.True(tP.A:IsSame(tV), "Angle "..sR.." "..tP.A:String())
+    S.Equal(S.Wrong(asmlib, sMod), nil, "Valid piece "..sR) end end)
+Mode("Missing attachments with the same value are an error", function(sMode)
+  S.Equal(S.Wrong(Load(sMode, {"!none", "!none"}, {"!other", "!other"}), sMod), "points 1 and 2 are the same") end)
 
 S.Test(tCase, "Attachments of a real model have different places", function() local asmlib = trackasmlib
   local tE, tP = {"lefteye", "righteye", "eyes"}, {}

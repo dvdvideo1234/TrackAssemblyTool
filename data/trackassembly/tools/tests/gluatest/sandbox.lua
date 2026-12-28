@@ -85,11 +85,6 @@ end
 function S.Wrong(asmlib, sModel)
   local oRec = asmlib.CacheQueryPiece(sModel); if(not oRec) then return "missing record" end
   if(not asmlib.LocatePOA(oRec, 1)) then return "missing point" end -- Reads the attachments
-  for iD = 1, oRec.Size do for _, sK in ipairs({"P", "O", "A"}) do
-    local sR = tostring(oRec.Offs[iD][sK]:Raw() or "") -- Attachment name or default coordinates
-    if(sR:sub(1, 1) == asmlib.OPSYM_ENTPOSANG and not sR:find(",", 1, true)
-      and not asmlib.GetAttachmentByID(sModel, sR:sub(2, -1))) then
-      return "missing attachment "..sR.." in point "..iD end end end
   for iD = 1, oRec.Size do for iN = iD + 1, oRec.Size do
     local tA, tB = oRec.Offs[iD], oRec.Offs[iN]
     local aA, aB = tA.A:Angle(), tB.A:Angle()
