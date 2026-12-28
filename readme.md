@@ -172,7 +172,7 @@ Jump to: [All modes](#controls-available-in-all-modes) | [`SNAP`](#snap-general-
 [`OVER`](#over-surface-normal-flip-over) | [`HELIX`](#helix-helix-segment-interpolation) |
 [Old point selection](#old-way-of-selecting-the-active-points)
 
-##### Controls available in all modes
+#### Controls available in all modes
 | Press                          | What it does                                                                     |
 |--------------------------------|----------------------------------------------------------------------------------|
 | `ALT` + mouse scroll           | Changes the active point of the piece you are holding                            |
@@ -187,7 +187,7 @@ The offsets go this way when their values are positive:
 
 Negative values go the opposite way. `HELIX` is an exception and uses them in its own way. Press `V Reset variables V` in the tool panel to clear all of them.
 
-##### `SNAP`: General spawn/snap pieces
+#### `SNAP`: General spawn/snap pieces
 | Press          | Looking at          | What it does                                                           |
 |----------------|---------------------|------------------------------------------------------------------------|
 | `LEFT`         | World or other prop | Spawns the piece at this location                                      |
@@ -223,7 +223,7 @@ Some useful tips when snapping:
   * Stacking needs a piece that has at least two active points
   * The frequently used pieces can be [searched][ref-search] by `MODEL`, `TYPE`, `NAME` and `LAST_USED`
 
-##### `CROSS`: Active point intersection
+#### `CROSS`: Active point intersection
 Works like `SNAP`, but the piece is placed where the rays of two active points meet. There is no stacking.
 
 | Press       | Looking at   | What it does                                                                 |
@@ -244,7 +244,7 @@ In this working mode the options have the following meaning:
 
 The `Pieces count` slider is not used here, because only one piece fits the intersection.
 
-##### `CURVE` and `TURN`: Segmented track curves
+#### `CURVE` and `TURN`: Segmented track curves
 Place at least two nodes, then spawn the track along the curve that they define.
 
 | Press               | What it does                                                                                      |
@@ -293,7 +293,7 @@ The first six rows are in the tool panel. The super elevation and the curvature 
 are in the `User` settings and the curve samples and factor are in the `Admin` settings of the `Utilities` tab.
 The super elevation is not used when `Spawn horizontally` is checked. The curvature limits are also used in `HELIX`.
 
-##### `OVER`: Surface normal flip over
+#### `OVER`: Surface normal flip over
 Select the pieces you want to mirror, then flip them all at once.
 
 | Press           | What it does                                                                                |
@@ -318,7 +318,7 @@ In this working mode the options have a different meaning:
 
 The `Active radius` and `Pieces count` sliders are not used when there are pieces in the list.
 
-##### `HELIX`: Helix segment interpolation
+#### `HELIX`: Helix segment interpolation
 Pick a straight track piece, adjust the sliders below, then create the helix where you are looking at.
 
 | Press           | What it does                                                                      |
@@ -348,7 +348,7 @@ the helix so you can adjust it and try again.
 When the helix is bent, its turns get closer to each other on the inner side. Keep the `Z` offset larger than
 `radius * bend * pi / 180` plus the track height, otherwise the turns will cross or enter the ground.
 
-##### Old way of selecting the active points
+#### Old way of selecting the active points
 Set `trackassembly_enpntmscr` to `0` to use the mouse buttons instead of the scroll in `SNAP` and `CROSS`.
 
 | Press           | What it does                                                              |
@@ -358,7 +358,7 @@ Set `trackassembly_enpntmscr` to `0` to use the mouse buttons instead of the scr
 | `CTRL + RIGHT`  | Changes the next active point used for stacking                           |
 | `E + RIGHT`     | Selects the traced piece for building or opens the frequently used pieces |
 
-##### Database export and logs
+#### Database export and logs
   * The database is exported by the `Export DB` button in the frequently used pieces frame when
     `Enable database export` is checked. Press it with `LEFT` to create the [DSV files][ref-dsv-dir], with
     `SHIFT + LEFT` for a single file with all pieces, or with `RIGHT` to open the external database manager.
@@ -579,13 +579,55 @@ circle points to the next active position that is chosen.
 Yes, it does. You can find the manipulation panels description in the
 [additional features][ref-add-ftr] list in the [wiki page][ref-wiki-ta].
 
+#### How is this tool tested ?
+There are three separate checks. They run automatically on [GitHub][ref-actions] when something is pushed or a
+pull request is made. Every one of them is configured on its own, so a failure tells you where to look:
+
+| Check                      | What it is for                                                           | What it needs            |
+|----------------------------|--------------------------------------------------------------------------|--------------------------|
+| [`Tests`][ref-test-src]    | The text of the source: Syntax, undefined names and translations         | LuaJIT                   |
+| [`GLuaTest`][ref-test-glt] | How the tool works: Database, track packs, curves, spawning and snapping | Real server              |
+| [`CI`][ref-test-lint]      | The coding style of the files used in the game                           | [glualint][ref-glualint] |
+
+The [GLuaTest][ref-gluatest] files are located in [`data/trackassembly/tools/tests/gluatest`][ref-test-dir]:
+
+| File             | What it tests                                                                     |
+|------------------|-----------------------------------------------------------------------------------|
+| `addon.lua`      | The addon is loaded and the installed pieces have correct active points           |
+| `attachment.lua` | Active points which are read from model attachments                               |
+| `author.lua`     | Registering, loading and generating scripts for track packs                       |
+| `curve.lua`      | Track curves and helix calculation                                                |
+| `database.lua`   | Exporting, importing and synchronizing the database                               |
+| `logs.lua`       | Skipping messages in the logs                                                     |
+| `piece.lua`      | Creating pieces and snapping them to each other                                   |
+| `sandbox.lua`    | Not a test. Loads a separate copy of the library, so your database is not changed |
+
+#### Running the tests on your computer
+For a quick check without the game, install LuaJIT and run this in the main folder of the repository:
+```
+luajit data/trackassembly/tools/tests/run.lua
+```
+It runs the source and translation tests together with most of the `GLuaTest` files by using an imitation of the
+game. Add a name at the end to run only one group, for example `database`. The cases that need a real server are
+skipped, and so are the `SQL` ones when SQLite is not installed.
+
+To use a real server, install [GLuaTest][ref-gluatest] as an addon and copy the `gluatest` folder contents in
+`lua/tests/trackassembly`. The tests start with the server. Use `gluatest_run_tests trackassembly` in the server
+console to run them again. Do not commit the copied files.
+
+#### Adding a new test
+  * How the tool works: Add a case to one of the files in the `gluatest` folder. When you create a new file, add
+    its name to the list in `run.lua` also, unless it needs a real server
+  * The source or the translations: Use `test_source.lua` or `test_language.lua` in the `tests` folder
+
 #### May I put this thing in another third party website ?
 ***No I will not give you my permission to do that... Why ...***
 That way you will upload some half-baked malicious tool, waste your time with stupid
 things and confuse everybody with this so-called `unofficial` version of the Track assembly tool.
 Not to mention that the stunned people ***will NOT GET ANY updates*** !
 The best you can do is just point to the [original GIT repository][ref-TA-GIT]
-avoiding any version mismatches and confusions. So please don't upload the script to any other sites. ***[I mean it!](https://www.youtube.com/watch?v=b1Om3vX1GlA)***
+avoiding any version mismatches and confusions. So please don't upload the script to any
+other sites. ***[I mean it!](https://www.youtube.com/watch?v=b1Om3vX1GlA)***
 
 [ref-wiki]: https://github.com/dvdvideo1234/TrackAssemblyTool/wiki
 [ref-magnum]: http://steamcommunity.com/profiles/76561198004847743
@@ -636,3 +678,10 @@ avoiding any version mismatches and confusions. So please don't upload the scrip
 [ref-ws-updt]: https://steamcommunity.com/sharedfiles/filedetails/changelog/287012681
 [ref-release]: https://github.com/dvdvideo1234/TrackAssemblyTool/releases
 [ref-zip-rel]: https://github.com/dvdvideo1234/TrackAssemblyTool/archive/master.zip
+[ref-actions]: https://github.com/dvdvideo1234/TrackAssemblyTool/actions
+[ref-test-src]: https://github.com/dvdvideo1234/TrackAssemblyTool/blob/master/.github/workflows/tests.yml
+[ref-test-glt]: https://github.com/dvdvideo1234/TrackAssemblyTool/blob/master/.github/workflows/gluatest.yml
+[ref-test-lint]: https://github.com/dvdvideo1234/TrackAssemblyTool/blob/master/.github/workflows/glualint.yml
+[ref-test-dir]: https://github.com/dvdvideo1234/TrackAssemblyTool/tree/master/data/trackassembly/tools/tests/gluatest
+[ref-gluatest]: https://github.com/CFC-Servers/GLuaTest
+[ref-glualint]: https://github.com/FPtje/GLuaFixer
