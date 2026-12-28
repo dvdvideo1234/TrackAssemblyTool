@@ -8,9 +8,11 @@ local sOne = "models/props_phx/trains/tracks/track_1x.mdl"
 local sTwo = "models/props_phx/trains/tracks/track_2x.mdl"
 local bModel = (util.IsValidModel(sOne) and util.IsValidModel(sTwo))
 
-local function Player() -- There are no players on the test server
-  return {CheckLimit = function() return true end, AddCount = function() end,
-    AddCleanup = function() end, Nick = function() return "GLuaTest" end} end
+local function Player() -- There are no players on the test server. The game needs a real entity
+  local eP = ents.Create("info_target")
+  eP.CheckLimit = function() return true end
+  eP.AddCount, eP.AddCleanup = function() end, function() end
+  eP.Nick = function() return "GLuaTest" end; return eP end
 
 local function Place() -- Somewhere in the air above the spawn point
   local eS = ents.FindByClass("info_player_start")[1]
@@ -35,6 +37,7 @@ return {
   afterEach = function(state)
     asmlib.IsPlayer, asmlib.SPAWN_MARGIN = state.IsPlayer, state.Margin
     for _, ePiece in pairs(state.Ent) do if(IsValid(ePiece)) then ePiece:Remove() end end
+    if(IsValid(state.Ply)) then state.Ply:Remove() end
   end,
   cases = {
     { name = "Piece is created frozen on the given location", when = bModel,
