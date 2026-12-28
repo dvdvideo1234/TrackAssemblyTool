@@ -177,92 +177,129 @@ set being solid with fading door `CLOSED` function state:
     * `Battleship's abandoned rails`
 
 #### How to use the tool control options when building a track ?
-1. Pressing `ATTACK1` ( Def: `Left Mouse Button` )
-  * `CURVE` and `TURN`: Spawns server task to handle segmented curve interpolation on condition:
-    1. The holder piece must be valid database entry.
-    2. Two or more vertices must be present on the curve stack.
-    3. The holder piece must have more than one active points.
-    4. The holder piece start point data must persist in the cache
-    5. The holder piece end point data must persist in the cache
-    6. The holder piece active points distance must be positive
-    7. The holder piece must not be a curving track.
-    8. The holder piece must not be a U-turn track.
-    9. The holder piece must not be a ramp track.
-  * `HELIX`: Spawns server task to handle the helix on the same holder piece conditions. The helix must be created first.
-  * `OVER` : Flips over every entity that is a track present in the flip-over
-    list where for `flip normal` uses trace normal and for `flip origin` trace `OBB`.
-  * When you are looking at the world the piece will be spawned on the map.
-  * When you are looking at one of track piece's predefined active points
-    * Will snap the piece that you're holding to the trace one.
-    * If the traced piece's type is different from the holder piece's type,
-      please check `Ignore track type` check-box to snap it.
-    * If `Enable advisor` is checked, a coordinate system will appear,
-      marking the origin position on the traced piece visible.
-    * If `Ghosts count` is larger than zero ghosted track pieces will be
-      rendered to assist you with the building.
-  * When not looking at trace entity piece predefined active point
-    will update the bodygroup/skin according to `trackassembly_bgskids`.
-2. Pressing `ATTACK1` ( Def: `Left Mouse Button` ) + `USE` ( Def: `E` )
-  * When not looking at trace entity piece predefined active point
-    will update the trace entity physical settings and constraints ( Based on anchor ).
-3. Pressing `ATTACK1` ( Def: `Left Mouse Button` ) + `SPEED` ( Def: `SHIFT` )
-  * `SNAP` : Stack pieces according to `trackassembly_stackcnt` ( `Pieces count` ):
-    1. The value in `trackassembly_stackcnt` must be positive.
-    2. The database record of the holder model must have at least two active points.
-  * `OVER` : Flips over every entity that is a track present in the flip-over
-    list where `flip normal` and `flip origin` are extracted from active
-    point. Ray intersection position between the two selected points can be
-    utilized for `flip origin` and the closest active point normal is utilized
-    for `flip normal` when the trace entity model is equal to the holder model.
-  * When you are not looking at one of track piece's predefined active points
-    will flip over the anchor entity relative to the trace normal vector as
-    `flip normal` and trace entity `OBB` center as `flip origin`.
-4. Pressing `ATTACK2` ( Def: `Right Mouse Button` )
-  * `CURVE` and `TURN`: Inserts a curve node on the stack.
-  * `HELIX`: Creates a helix with origin at the trace hit position.
-  * `OVER` : Inserts the trace entity ID to the flip over stack.
-  * When pointing to the world will open the `Frequent pieces by <PLAYER_NAME>` frame,
-    from where you can select your routine pieces to use again in the track building process
-    as well as [searching in the table][ref-search] either by `MODEL`, `TYPE`, `NAME`, `LAST_USED`
-    to obtain the piece you want to continue your track with.
-5. Pressing `ATTACK2` ( Def: `Right Mouse Button` ) + `USE` ( Def: `E` )
-  * `HELIX`: Creates a helix with origin at the closest active point of the trace track piece.
-  * When `trackassembly_enpntmscr` is disabled, you have to press this,
-    for changing the active track points using the old method of selection.
-6. Pressing `ATTACK2` ( Def: `Right Mouse Button` ) + `SPEED` ( Def: `SHIFT` )
-  * `CURVE` and `TURN`: Updates the hit closest curve node on the stack.
-  * `HELIX`: Calculates the helix again with the current slider values and keeps its origin.
-  * When pointing to a prop will select the trace model to use as a piece for building a track.
-7. Pressing `ATTACK2` ( Def: `Right Mouse Button` ) + `DUCK` ( Def: `CTRL` )
-  * When `trackassembly_enpntmscr` is disabled, you have to press this,
-    for changing the next active point by using the old method of selection.
-8. Pressing `ATTACK2` ( Def: `Right Mouse Button` ) + `SPEED` ( Def: `SHIFT` ) + `USE` ( Def: `E` )
-  * `CURVE` and `TURN`: Updates selected curve node in condition:
-    * When trace is a track piece, utilizes the trace entity active point as a curve node.
-    * Otherwise will check various conditions and pick the [most suitable curve node location vector][ref-node-intersect]:
-      1. When both neighbour (`start` **and** `final`) nodes are track active points will intersect their rays
-      2. When only one (`start` **or** `final`) node is an active point will project the hit node on its ray
-      3. When **none of the neighbors** are active points will project the hit node on their line bisector
-9. Pressing `RELOAD` ( Def: `R` )
-  * `HELIX`: Clears the helix when there is one.
-  * When trace entity is a valid piece will just remove it.
-  * When `trackassembly_devmode` is enabled, will update the log control options.
-10. Pressing `RELOAD` ( Def: `R` ) + `USE` ( Def: `E` )
-  * When pressing on the world and `trackassembly_exportdb` is enabled, the external database
-    manager menu will be opened to configure database prefixes, otherwise will export
-    the [server database][ref-sv-db] [`sv_`][ref-dsv-dir] as a file in [DSV format][ref-dsv-dir].
-11. Pressing `RELOAD` ( Def: `R` ) + `SPEED` ( Def: `SHIFT` )
-  * When pressing it on the world will clear the tool's selected operational track
-    pieces which are used for various things. Works differently based on the mode selected.
-    * `SNAP` : Clears the `anchor` entity which all new pieces will be automatically constrained to.
-    * `CROSS`: Clears the `relation` ray defined for using active point intersection between two pieces.
-    * `CURVE` and `TURN`: Clears all nodes defined for using the curving algorithm. Otherwise clears the last point on the stack.
-    * `OVER` : Clears the stack variable holder for all the flipped over entity base IDs
-  * When pressing it on the trace prop will set it as the tool's selected operational track
-    * `SNAP` : Selects the trace entity for using it as an anchor.
-    * `CROSS`: Selects the closest trace active point origin to use it as relation ray.
-    * `CURVE` and `TURN`: Clears all nodes defined for using the curving algorithm. Otherwise clears the last point on the stack.
-    * `OVER` : Clears the stack variable holder for all the flipped over entity base IDs
+What every button does depends on the working mode selected in the tool panel. The current one is displayed on
+the tool screen. Find your mode below and use its table. The names used in the tables are these default keys:
+
+| Name    | Action    | Default key          |
+|---------|-----------|----------------------|
+| `LEFT`  | `ATTACK1` | `Left Mouse Button`  |
+| `RIGHT` | `ATTACK2` | `Right Mouse Button` |
+| `R`     | `RELOAD`  | `R`                  |
+| `E`     | `USE`     | `E`                  |
+| `SHIFT` | `SPEED`   | `SHIFT`              |
+| `CTRL`  | `DUCK`    | `CTRL`               |
+
+Jump to: [All modes](#controls-available-in-all-modes) | [`SNAP`](#snap-general-spawnsnap-pieces) |
+[`CROSS`](#cross-active-point-intersection) | [`CURVE` and `TURN`](#curve-and-turn-segmented-track-curves) |
+[`OVER`](#over-surface-normal-flip-over) | [`HELIX`](#helix-helix-segment-interpolation) |
+[Old point selection](#old-way-of-selecting-the-active-points)
+
+##### Controls available in all modes
+| Press                          | What it does                                                                     |
+|--------------------------------|----------------------------------------------------------------------------------|
+| `ALT` + mouse scroll           | Changes the active point of the piece you are holding                            |
+| `ALT` + `SHIFT` + mouse scroll | Changes the next active point. It is used for stacking and curves                |
+| `ALT` + `E`                    | Closes the last opened tool frame                                                |
+| Hold mouse middle              | Opens the radial menu for changing the mode when `Enable radial menu` is checked |
+
+##### `SNAP`: General spawn/snap pieces
+| Press          | Looking at          | What it does                                                           |
+|----------------|---------------------|------------------------------------------------------------------------|
+| `LEFT`         | World or other prop | Spawns the piece at this location                                      |
+| `LEFT`         | Active point        | Snaps the piece you are holding to the traced one                      |
+| `LEFT`         | Rest of the piece   | Applies the selected bodygroups and skin to the piece                  |
+| `SHIFT + LEFT` | Active point        | Stacks as many pieces as the `Pieces count` slider says                |
+| `SHIFT + LEFT` | Rest of the piece   | Flips the anchor over the traced piece. Select an anchor first         |
+| `E + LEFT`     | Rest of the piece   | Applies the physical settings, mass and constraints to the piece       |
+| `RIGHT`        | World               | Opens your frequently used pieces                                      |
+| `RIGHT`        | Piece               | Selects the same piece for building                                    |
+| `R`            | Piece               | Removes the piece when it is yours or you are an admin                 |
+| `SHIFT + R`    | Piece               | Selects the piece as an anchor. New pieces are constrained to it       |
+| `SHIFT + R`    | World               | Clears the anchor. Selects the world if `Update anchor on spawn` is on |
+
+Some useful tips when snapping:
+  * The piece is snapped when you are looking closer to an active point than the `Active radius` slider value
+  * Check `Ignore track type` to snap pieces of different types to each other
+  * Check `Draw adviser` to display the coordinate system of the traced active point
+  * Set `Ghosts count` above zero to preview the pieces before you spawn them
+  * Stacking needs a piece that has at least two active points
+  * The frequently used pieces can be [searched][ref-search] by `MODEL`, `TYPE`, `NAME` and `LAST_USED`
+
+##### `CROSS`: Active point intersection
+Works like `SNAP`, but the piece is placed where the rays of two active points meet. There is no stacking.
+
+| Press       | Looking at   | What it does                                                                 |
+|-------------|--------------|------------------------------------------------------------------------------|
+| `SHIFT + R` | Piece        | Selects the closest active point as a relation ray                           |
+| `SHIFT + R` | World        | Clears the relation ray                                                      |
+| `LEFT`      | Active point | Spawns the piece at the intersection. Snaps it when there is no relation ray |
+
+##### `CURVE` and `TURN`: Segmented track curves
+Place at least two nodes, then spawn the track along the curve that they define.
+
+| Press               | What it does                                                                                      |
+|---------------------|---------------------------------------------------------------------------------------------------|
+| `RIGHT`             | Adds a node at the end of the curve                                                               |
+| `E + RIGHT`         | Adds a node at the closest active point of the traced piece                                       |
+| `CTRL + RIGHT`      | Inserts a node next to the closest one                                                            |
+| `SHIFT + RIGHT`     | Moves the closest node here. Inside the `Active radius` copies its offsets to the sliders instead |
+| `E + SHIFT + RIGHT` | Moves the closest node to an active point or to the [most suitable location][ref-node-intersect]  |
+| `LEFT`              | Spawns the track. `Pieces count` limits the pieces. Use `0` for the whole curve                   |
+| `R`                 | Removes the last node                                                                             |
+| `CTRL + R`          | Removes the closest node                                                                          |
+| `SHIFT + R`         | Removes all nodes                                                                                 |
+
+When `E + SHIFT + RIGHT` is not used on a track piece, the location depends on the previous and the next node.
+The first and the last node do not have both of them, so they are moved where you are looking at:
+  * Both of them are active points: The node is placed where their rays meet
+  * Only one of them is an active point: The node is projected on its ray
+  * None of them is an active point: The node is projected on the bisector between them
+
+The piece you are holding must be a straight track. The `LEFT` button works only when the piece:
+  * Is present in the database and has more than one active point
+  * Has different active point and next active point, which are not at the same place
+  * Is not a curve, U-turn or a ramp
+
+##### `OVER`: Surface normal flip over
+Select the pieces you want to mirror, then flip them all at once.
+
+| Press           | What it does                                                                                |
+|-----------------|---------------------------------------------------------------------------------------------|
+| `RIGHT`         | Adds the traced piece to the flip over list. Use it again to remove the piece from the list |
+| `SHIFT + RIGHT` | Selects the traced piece for building or opens the frequently used pieces                   |
+| `LEFT`          | Flips the list over the center of the traced piece or over the point hit on the map         |
+| `SHIFT + LEFT`  | Flips the list by using the closest active point direction of the traced piece              |
+| `R`             | Clears the flip over list                                                                   |
+
+When the traced piece is the same as the one you are holding, `SHIFT + LEFT` uses the point where the rays of
+its two selected active points meet. When the list is empty, `LEFT` and `R` work like in `SNAP` without stacking.
+
+##### `HELIX`: Helix segment interpolation
+The sliders are explained in [How can I create a helix ?](#how-can-i-create-a-helix-)
+
+| Press           | What it does                                                                      |
+|-----------------|-----------------------------------------------------------------------------------|
+| `RIGHT`         | Creates a helix at the location you are looking at                                |
+| `E + RIGHT`     | Creates a helix from the closest active point of the traced piece                 |
+| `SHIFT + RIGHT` | Calculates the helix again with the current sliders and keeps its origin          |
+| `LEFT`          | Spawns the track along the helix. The piece must be straight just like in `CURVE` |
+| `R`             | Clears the helix. When there is no helix removes the traced piece                 |
+
+##### Old way of selecting the active points
+Set `trackassembly_enpntmscr` to `0` to use the mouse buttons instead of the scroll in `SNAP` and `CROSS`.
+
+| Press           | What it does                                                              |
+|-----------------|---------------------------------------------------------------------------|
+| `RIGHT`         | Selects the next point as active                                          |
+| `SHIFT + RIGHT` | Selects the previous point as active                                      |
+| `CTRL + RIGHT`  | Changes the next active point used for stacking                           |
+| `E + RIGHT`     | Selects the traced piece for building or opens the frequently used pieces |
+
+##### Database export and logs
+  * The database is exported by the `Export DB` button in the frequently used pieces frame when
+    `Enable database export` is checked. Press it with `LEFT` to create the [DSV files][ref-dsv-dir], with
+    `SHIFT + LEFT` for a single file with all pieces, or with `RIGHT` to open the external database manager.
+  * When `trackassembly_devmode` is enabled, an admin can press `R` on the world to update the log control options.
 
 #### Context menu pieces manipulation
 The [context menu][ref-ctx-menu]
@@ -507,7 +544,6 @@ avoiding any version mismatches and confusions. So please don't upload the scrip
 [ref-search]: https://github.com/dvdvideo1234/TrackAssemblyTool#hey-there-is-a-text-box-and-a-drop-down-menu-next-to-the-exportdb-button-what-are-these-for-
 [ref-rag-constr]: https://developer.valvesoftware.com/wiki/Phys_ragdollconstraint
 [ref-dsv-dir]: https://github.com/dvdvideo1234/TrackAssemblyTool/tree/master/data/trackassembly/dsv
-[ref-sv-db]: https://github.com/dvdvideo1234/TrackAssemblyTool/blob/master/data/trackassembly/dsv/sv_TRACKASSEMBLY_PIECES.txt
 [ref-phys-snap]: https://github.com/dvdvideo1234/TrackAssemblyTool/wiki/Additional-features#physgun-snapping-feature
 [ref-discontinued]: https://github.com/dvdvideo1234/TrackAssemblyTool/tree/master/data/trackassembly/tools/discontinued/owner-discontinued
 [ref-maintained]: https://github.com/dvdvideo1234/TrackAssemblyTool/tree/master/data/trackassembly/tools/discontinued/owner-maintained
