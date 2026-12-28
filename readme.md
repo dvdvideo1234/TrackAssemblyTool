@@ -44,7 +44,8 @@ Also, another great achievement progress is in place, so 10x guys for
   * Track segment [flip over mode for mirroring](https://youtu.be/3Ws6Jh3JUew?t=1358) already created [loops and curves](https://youtu.be/3Ws6Jh3JUew?t=1722)
   * Track segment [curve node interpolation](https://youtu.be/3Ws6Jh3JUew?t=200) for building custom track layouts
   * Track curve fitting alignment based on [ray intersection for precise piece layout][ref-vid-inters]
-  * Track [tangent turn interpolation][ref-work-turn] for renerating curves with variable radius
+  * Track [tangent turn interpolation][ref-work-turn] for generating curves with variable radius
+  * Track helix interpolation for generating spirals which can also be bent like a spring
   * [Extendible database][ref-dbext] via [text file][ref-text-file] or a [lua script][ref-lua-script]
   * [Extendible database][ref-dbext] via [load list][ref-load-list] and [list prefixes][ref-list-pref]
     [type categories][ref-categ]
@@ -116,6 +117,28 @@ piece offsets relative to the ray intersection position where the trace and rela
 meet. Press `ATTACK1` ( Def: `Left Mouse Button` ) if you are happy with where
 the ghost is located and where the spawn piece will go at.
 
+#### How can I create a helix ?
+Select the `Helix segment interpolation` in the working mode drop-down menu and pick a straight track piece.
+Adjust the sliders below, then press `ATTACK2` ( Def: `Right Mouse Button` ) to create the helix where you are
+looking at. In this working mode the sliders have a different meaning:
+
+| Slider          | Variable                  | Meaning in `HELIX` mode                                        |
+|-----------------|---------------------------|----------------------------------------------------------------|
+| `Active radius` | `trackassembly_activrad`  | Multiplied by `10` for the helix radius. `40` is `400` units   |
+| `Origin yaw`    | `trackassembly_nextyaw`   | Number of turns. Negative values start the track backwards     |
+| `Offset X/Y/Z`  | `trackassembly_next[x/y/z]` | Displacement for every full turn. Use `Z` for the climb      |
+| `Origin pitch`  | `trackassembly_nextpic`   | Bends the helix backward this many degrees for every full turn |
+| `Origin roll`   | `trackassembly_nextrol`   | Bends the helix right this many degrees for every full turn    |
+| `Curve samples` | `trackassembly_curvsmple` | Number of nodes drawn for the whole helix                      |
+| `Pieces count`  | `trackassembly_stackcnt`  | Maximum pieces to spawn. Use `0` for the whole helix           |
+
+The helix is not updated when you move the sliders. Press `SPEED + ATTACK2` ( Def: `SHIFT + Right Mouse Button` )
+to calculate it again from the same origin. When you like the result, press `ATTACK1` ( Def: `Left Mouse Button` )
+to spawn the track. Undo removes the spawned pieces, but it keeps the helix so you can adjust it and try again.
+
+When the helix is bent, its turns get closer to each other on the inner side. Keep the `Z` offset larger than
+`radius * bend * pi / 180` plus the track height, otherwise the turns will cross or enter the ground.
+
 #### The tool has too few track varieties. Can you make the pieces resizable ?
 In sorta yes, however, there is no way to add this feature natively and so far I did not found a decent method,
 which will not potentially break the entire game. While resizing props client-side is quite easy, in the server,
@@ -165,6 +188,7 @@ set being solid with fading door `CLOSED` function state:
     7. The holder piece must not be a curving track.
     8. The holder piece must not be a U-turn track.
     9. The holder piece must not be a ramp track.
+  * `HELIX`: Spawns server task to handle the helix on the same holder piece conditions. The helix must be created first.
   * `OVER` : Flips over every entity that is a track present in the flip-over
     list where for `flip normal` uses trace normal and for `flip origin` trace `OBB`.
   * When you are looking at the world the piece will be spawned on the map.
@@ -195,16 +219,19 @@ set being solid with fading door `CLOSED` function state:
     `flip normal` and trace entity `OBB` center as `flip origin`.
 4. Pressing `ATTACK2` ( Def: `Right Mouse Button` )
   * `CURVE` and `TURN`: Inserts a curve node on the stack.
+  * `HELIX`: Creates a helix with origin at the trace hit position.
   * `OVER` : Inserts the trace entity ID to the flip over stack.
   * When pointing to the world will open the `Frequent pieces by <PLAYER_NAME>` frame,
     from where you can select your routine pieces to use again in the track building process
     as well as [searching in the table][ref-search] either by `MODEL`, `TYPE`, `NAME`, `LAST_USED`
     to obtain the piece you want to continue your track with.
 5. Pressing `ATTACK2` ( Def: `Right Mouse Button` ) + `USE` ( Def: `E` )
+  * `HELIX`: Creates a helix with origin at the closest active point of the trace track piece.
   * When `trackassembly_enpntmscr` is disabled, you have to press this,
     for changing the active track points using the old method of selection.
 6. Pressing `ATTACK2` ( Def: `Right Mouse Button` ) + `SPEED` ( Def: `SHIFT` )
   * `CURVE` and `TURN`: Updates the hit closest curve node on the stack.
+  * `HELIX`: Calculates the helix again with the current slider values and keeps its origin.
   * When pointing to a prop will select the trace model to use as a piece for building a track.
 7. Pressing `ATTACK2` ( Def: `Right Mouse Button` ) + `DUCK` ( Def: `CTRL` )
   * When `trackassembly_enpntmscr` is disabled, you have to press this,
@@ -217,6 +244,7 @@ set being solid with fading door `CLOSED` function state:
       2. When only one (`start` **or** `final`) node is an active point will project the hit node on its ray
       3. When **none of the neighbors** are active points will project the hit node on their line bisector
 9. Pressing `RELOAD` ( Def: `R` )
+  * `HELIX`: Clears the helix when there is one.
   * When trace entity is a valid piece will just remove it.
   * When `trackassembly_devmode` is enabled, will update the log control options.
 10. Pressing `RELOAD` ( Def: `R` ) + `USE` ( Def: `E` )
