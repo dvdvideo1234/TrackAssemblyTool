@@ -2760,7 +2760,11 @@ function TOOL.BuildCPanel(CPanel)
     pText:SetText(vN); pText:SetValue(vN) end, sName..sCall);
   asmlib.SetNumSlider(CPanel, "mass"    , iMaxDec, 0, asmlib.GetAsmConvar("maxmass"  , "FLT"))
   local nMaxRad = asmlib.GetAsmConvar("maxactrad", "FLT")
-  asmlib.SetNumSlider(CPanel, "activrad", iMaxDec, -nMaxRad, nMaxRad)
+  local tBRad = { -- Button interactive slider ( active radius )
+    {N="<>" }, {N="+/-" }, {N="@M"  }, {N="@D"  },
+    {N="@50"}, {N="@100"}, {N="@150"}, {N="@200"}
+  }
+  asmlib.SetButtonSlider(CPanel, "activrad", -nMaxRad, nMaxRad, iMaxDec, tBRad)
   asmlib.SetNumSlider(CPanel, "stackcnt", 0      , 0, asmlib.GetAsmConvar("maxstcnt" , "INT"))
   asmlib.SetNumSlider(CPanel, "ghostcnt", 0      , 0, asmlib.GetAsmConvar("maxghcnt" , "INT"))
   asmlib.SetNumSlider(CPanel, "angsnap" , iMaxDec)
