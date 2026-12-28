@@ -223,7 +223,7 @@ if(SERVER) then
       if(not game.SinglePlayer()) then -- During single player the database is refreshed via context menu
         asmlib.LogInstance("Refresh routine multi player", sID); return end -- Command does nothing in single
       local bS, vO = asmlib.DoAction(sID:sub(2, -1), sP); if(not bS) then
-        asmlib.LogInstance("Refresh execute: "..asmlib.GetReport(sP,sR), sID); return end
+        asmlib.LogInstance("Refresh execute: "..asmlib.GetReport(sP,vO), sID); return end
     end)
 end
 
@@ -743,7 +743,7 @@ function TOOL:SetFlipOver(trEnt, bBrs)
     local tF, nF = self:GetFlipOver()
     if(nF <= 0) then tF = {} -- Create table
     else -- Remove entity from the convar
-      for iD = 1, nF do nID = tF[iD]
+      for iD = 1, nF do local nID = tF[iD]
         if(nID == iID) then bBr = true
           local eID = Entity(nID)
           asmlib.UpdateColor(eID, "flipover", "fo", false)
@@ -825,8 +825,8 @@ function TOOL:GetFlipOverOrigin(stTrace, bPnt)
 end
 
 function TOOL:SelectModel(sModel)
-  local trRec = asmlib.CacheQueryPiece(sModel); if(not asmlib.IsHere(trRec)) then
-    self:LogStatus(stTrace,"Model not piece "..asmlib.GetReport(sModel)); return false end
+  local trRec = asmlib.CacheQueryPiece(sModel)
+  if(not asmlib.IsHere(trRec)) then return false end
   local user, namo = self:GetOwner(), string.GetFileFromFilename(sModel)
   local pointid, pnextid = self:GetPointID()
         pointid, pnextid = asmlib.SnapReview(pointid, pnextid, trRec.Size)
@@ -2799,8 +2799,8 @@ end
 
 if(CLIENT) then
   -- Enter `spawnmenu_reload` in the console to reload the panel
+  local sLog = "*TOOL.UserSettings"
   local function setupUserSettings(CPanel)
-    local sLog = "*TOOL.UserSettings"
     local iMaxDec = asmlib.GetAsmConvar("maxmenupr","INT")
     CPanel:ClearControls(); CPanel:DockPadding(5, 0, 5, 10)
     CPanel:SetName(language.GetPhrase("tool."..gsToolNameL..".utilities_user"))
@@ -2824,8 +2824,8 @@ if(CLIENT) then
   if(not bS) then asmlib.LogInstance("User create: "..vOut, sLog) end
 
   -- Enter `spawnmenu_reload` in the console to reload the panel
+  local sLog = "*TOOL.AdminSettings"
   local function setupAdminSettings(CPanel)
-    local sLog = "*TOOL.AdminSettings"
     local drmSkin, pItem = CPanel:GetSkin()
     local iMaxDec = asmlib.GetAsmConvar("maxmenupr","INT")
     CPanel:ClearControls(); CPanel:DockPadding(5, 0, 5, 10)
