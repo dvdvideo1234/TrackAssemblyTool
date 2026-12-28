@@ -3,7 +3,8 @@ local T = ...
 local sType, sPref = "Shinji85's Rails", "shinji85_s_rails"
 local function Rows(sN) local t = {} -- Records from a DSV file
   for sR in sN:gmatch("[^\n]+") do if(sR:find("^TRACKASSEMBLY_")) then t[#t + 1] = sR end end; return t end
-local function Clean(sR) return (sR:gsub("[\" ]", "")) end
+local function Clean(sR) -- The enumerations are written using their names
+  return (sR:gsub("[\" ]", ""):gsub("[MS]O[%u_]+", function(s) return _G[s] and tostring(_G[s]) end)) end
 local function Source(sN) return Rows(T.Read("data/trackassembly/dsv/"..sPref.."trackassembly_"..sN..".txt")) end
 local function Fill(asmlib, sN)
   for _, sR in ipairs(Source(sN)) do local t = {}

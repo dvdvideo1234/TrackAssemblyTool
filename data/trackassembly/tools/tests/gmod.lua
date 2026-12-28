@@ -100,6 +100,10 @@ function IsUselessModel() return false end
 function GetConVar() return nil end
 SysTime, Matrix, PrintTable = os.clock, function() return {} end, print
 
+for i, n in ipairs({"NONE", "ISOMETRIC", "WALK", "STEP", "FLY", "FLYGRAVITY", "VPHYSICS", "PUSH", "NOCLIP",
+  "LADDER", "OBSERVER", "CUSTOM"}) do _G["MOVETYPE_"..n] = i - 1 end
+for i, n in ipairs({"NONE", "BSP", "BBOX", "OBB", "OBB_YAW", "CUSTOM", "VPHYSICS"}) do _G["SOLID_"..n] = i - 1 end
+
 ---------------- EXTENSIONS ----------------
 function string.Explode(sep, s, pat) local r, p = {}, 1
   for i = 1, #s do local a, b = s:find(sep, p, not pat); if(not a) then break end
@@ -136,6 +140,7 @@ file = {
   Open = function(n, m) if(m:sub(1, 1) == "r") then if(not M.FS[n]) then return nil end
     elseif(m:sub(1, 1) == "w" or not M.FS[n]) then M.FS[n] = "" end
     return setmetatable({n = n, p = (m:sub(1, 1) == "a" and #M.FS[n] or 0)}, F) end,
+  Read = function(n) return M.FS[n] end,
   Write = function(n, s) M.FS[n] = s end, Delete = function(n) M.FS[n] = nil end
 }
 
@@ -144,8 +149,9 @@ local function none() end
 for _, n in ipairs({"gui", "game", "ents", "draw", "vgui", "undo", "input", "timer", "render", "surface",
   "construct", "constraint", "duplicator"}) do _G[n] = setmetatable({}, {__index = function() return none end}) end
 for _, n in ipairs({"Entity", "include", "Material", "DermaMenu", "RunString", "CompileFile", "WorldToLocal", "LocalToWorld",
-  "CompileString", "SetClipboardText", "RunConsoleCommand", "SafeRemoveEntityDelayed"}) do _G[n] = none end
+  "SetClipboardText", "RunConsoleCommand", "SafeRemoveEntityDelayed"}) do _G[n] = none end
 local oMe = M.Player(); function LocalPlayer() return oMe end
+function CompileString(s, n) return loadstring(s, n) end
 util = {IsValidModel = function() return true end, IsModelLoaded = function() return true end, PrecacheModel = none}
 language = {GetPhrase = function(s) return s end}
 bit = require("bit")

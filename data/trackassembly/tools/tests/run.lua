@@ -71,7 +71,8 @@ local function expect(v)
   }}
 end
 function T.Group(sN) -- Run a file in GLuaTest format
-  T.Library().LOG_CONFIG.Max = 0; T.GMod.FS = {}
+  local asmlib = T.Library(); T.Tables(asmlib)
+  asmlib.LOG_CONFIG.Max = 0; T.GMod.FS = {}
   local tG = assert(loadstring(T.Read("data/trackassembly/tools/tests/gluatest/"..sN..".lua"), "@"..sN..".lua"))()
   for _, tC in ipairs(tG.cases) do local state = {}
     setfenv(tC.func, setmetatable({expect = expect}, {__index = _G}))
@@ -81,13 +82,13 @@ function T.Group(sN) -- Run a file in GLuaTest format
   end
 end
 
-for _, sN in ipairs({"curve", "logs"}) do
+for _, sN in ipairs({"curve", "logs", "author"}) do
   if(not arg[1] or sN:find(arg[1], 1, true)) then print(sN.." ( GLuaTest )")
     local bS, vE = pcall(T.Group, sN)
     if(not bS) then nFail = nFail + 1; print("  FAIL  "..tostring(vE)) end
   end
 end
-for _, sN in ipairs({"source", "language", "logs", "export"}) do
+for _, sN in ipairs({"source", "language", "logs", "export", "database", "author"}) do
   if(not arg[1] or sN:find(arg[1], 1, true)) then print(sN)
     local bS, vE = pcall(function() assert(loadfile(sDir.."/test_"..sN..".lua"))(T) end)
     if(not bS) then nFail = nFail + 1; print("  FAIL  "..tostring(vE)) end

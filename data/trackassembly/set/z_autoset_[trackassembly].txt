@@ -50,6 +50,9 @@ local BEAUTY = asmlib.GetBeautify()
 -- This is used for addon relation prefix. Fingers away from it
 local myPrefix = asmlib.GetTypePrefix(myAddon) -- Addon prefix
 
+-- Log messages identifier. Leave SET here or change it if you like
+local mySource = "SET"
+
 -- This is the script path. It tells TA who wants to add these models
 -- Do not touch this also, it is used for debugging
 local myScript = tostring(debug.getinfo(1).source or "N/A")
@@ -155,10 +158,10 @@ if(not file.Exists(myPath.PIECES, "DATA")) then
     end
   ]])
   if(gsModeDB == "SQL") then sql.Begin() end
-  PIECES:Record({"models/props_phx/construct/metal_plate1x2.mdl"   , gsMissDB, "Metal Plate1x2",1 "NULL","0,-47.455105,1.482965","0,-90,0" "NULL"})
-  PIECES:Record({"models/props_phx/construct/metal_plate1x2.mdl"   , gsMissDB, "Metal Plate1x2",2 "NULL","0, 47.455105,1.482965","0, 90,0" "NULL"})
-  PIECES:Record({"models/props_phx/construct/windows/window1x2.mdl", gsMissDB, "Window1x2"     ,1,"NULL","0,-23.732480,1.482965","0,-90,0" "NULL"})
-  PIECES:Record({"models/props_phx/construct/windows/window1x2.mdl", gsMissDB, "Window1x2"     ,2,"NULL","0, 71.177730,1.482965","0, 90,0" "NULL"})
+  PIECES:Record({"models/props_phx/construct/metal_plate1x2.mdl"   , gsMissDB, "Metal Plate1x2",1,"NULL","0,-47.455105,1.482965","0,-90,0","NULL"})
+  PIECES:Record({"models/props_phx/construct/metal_plate1x2.mdl"   , gsMissDB, "Metal Plate1x2",2,"NULL","0, 47.455105,1.482965","0, 90,0","NULL"})
+  PIECES:Record({"models/props_phx/construct/windows/window1x2.mdl", gsMissDB, "Window1x2"     ,1,"NULL","0,-23.732480,1.482965","0,-90,0","NULL"})
+  PIECES:Record({"models/props_phx/construct/windows/window1x2.mdl", gsMissDB, "Window1x2"     ,2,"NULL","0, 71.177730,1.482965","0, 90,0","NULL"})
   if(gsModeDB == "SQL") then sql.Commit() end
 end
 

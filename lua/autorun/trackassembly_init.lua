@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "10.834"
+asmlib.TOOL_VERSION = "11.789"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -2462,19 +2462,14 @@ asmlib.NewTable("PHYSPROPERTIES",{
   Cache = {
     Erase = function(makTab, tCache, snPK)
       local tProID = asmlib.HASH_PROPERTY
-      local defTab = makTab:GetDefinition()
       local pN, pT = tProID.Name, tProID.Type
-      local tNames = tCache[pN]; if(not tNames) then
-        asmlib.LogInstance("Names missing "..asmlib.GetReport(snPK), defTab.Nick); return false end
-      local tTypes = tCache[pT]; if(not tTypes) then
-        asmlib.LogInstance("Types missing "..asmlib.GetReport(snPK), defTab.Nick); return false end
-      if(snPK) then  -- Remove the type from the list
-        for iT = 1, tTypes.Size do if(tTypes[iT] == snPK) then
-          table.remove(tTypes, iT); tTypes.Size = (tTypes.Size - 1); break
-        end; end; tNames[snPK] = nil -- Erase the names for the type as well
-      else -- Otherwise clear everything not just specific type
-        table.Empty(tNames); table.Empty(tTypes)
-      end; return true
+      if(not snPK) then table.Empty(tCache); return true end
+      local tNames, tTypes = tCache[pN], tCache[pT]
+      if(tNames) then tNames[snPK] = nil end -- Names and types are cached separately
+      if(asmlib.MODE_DATABASE == "SQL") then tCache[pT] = nil -- Read the types again
+      elseif(tTypes) then for iT = 1, tTypes.Size do if(tTypes[iT] == snPK) then
+        table.remove(tTypes, iT); tTypes.Size = (tTypes.Size - 1); break
+      end; end; end; return true -- Remove the type from the list
     end,
     Record = function(makTab, tCache, snPK, arLine)
       local tProID = asmlib.HASH_PROPERTY

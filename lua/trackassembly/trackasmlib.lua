@@ -1892,7 +1892,8 @@ function GetReader(sS)
         rS = bR and pF:ReadLine() or nil -- Read
         if(not IsHere(rS)) then self:Close() end
       end -- Read line by line and close on EOF
-    end; return rS
+    end -- The new line symbols are not part of the row
+    rS = rS and rS:match("^[^\r\n]*"); return rS
   end; return self
 end
 
@@ -4335,29 +4336,30 @@ function ExportDSV(sTable, sPref, sDelim, bExp)
     LogInstance("Missing table builder "..GetReport(sHew), sTable); return false end
   local defTab = makTab:GetDefinition(); if(not IsHere(defTab)) then
     LogInstance("Missing table definition "..GetReport(sHew), sTable); return false end
-  local sSors, qData = (bExp and DIRPATH_EXP or DIRPATH_DSV), {}
+  local sSors, qData, Q = (bExp and DIRPATH_EXP or DIRPATH_DSV), {}
   local fName = GetLibraryPath(sSors, fPref, defTab.Name)
+  if(sMoDB == "SQL") then
+    local qIndx = FORM_KEYSTMT:format(sFunc, sTable)
+    Q = makTab:Get(qIndx); if(not IsHere(Q)) then local tQ = makTab:GetQuery(sFunc)
+      Q = makTab:Select():Order(unpack(tQ.O)):Store(qIndx):Get(qIndx) end
+    if(not IsHere(Q)) then
+      LogInstance("Build statement failed "..GetReport(sHew, fName, qIndx), sTable); return false end
+    qData = sql.Query(Q); if(not qData and isbool(qData)) then
+      LogInstance("SQL exec error "..GetReport(sHew, fName, sql.LastError(), Q), sTable); return false end
+    if(not IsHere(qData) or IsEmpty(qData)) then
+      LogInstance("No data found "..GetReport(sHew, fName, Q), sTable); return false end
+  elseif(sMoDB == "LUA") then
+    local tCache = libCache[defTab.Name]; if(not IsHere(tCache)) then
+      LogInstance("Cache missing "..GetReport(sHew, fName), sTable); return false end
+    if(not makTab:Operator(sFunc, makTab, tCache, qData, fPref, sDelim)) then
+      LogInstance("Cache manager error "..GetReport(sHew, fName), sTable); return false end
+  end
+  -- Open the file when the data is ready. Otherwise the old contents are lost
   local F = file.Open(fName, "wb", "DATA"); if(not F) then
     LogInstance("Open fail "..GetReport(sHew, fName), sTable); return false end
   F:Write(tHea.Src:format(sFunc, sHew:sub(2,-2), GetDateTime(), sMoDB))
   F:Write(tHea.Tco:format(sTable, makTab:GetColumnList(sDelim)))
-  if(sMoDB == "SQL") then
-    local qIndx = FORM_KEYSTMT:format(sFunc, sTable)
-    local Q = makTab:Get(qIndx); if(not IsHere(Q)) then local tQ = makTab:GetQuery(sFunc)
-      Q = makTab:Select():Order(unpack(tQ.O)):Store(qIndx):Get(qIndx) end
-    if(not IsHere(Q)) then F:Flush(); F:Close()
-      LogInstance("Build statement failed "..GetReport(sHew, fName, qIndx), sTable); return false end
-    qData = sql.Query(Q); if(not qData and isbool(qData)) then F:Flush(); F:Close()
-      LogInstance("SQL exec error "..GetReport(sHew, fName, sql.LastError(), Q), sTable); return false end
-    if(not IsHere(qData) or IsEmpty(qData)) then F:Flush(); F:Close()
-      LogInstance("No data found "..GetReport(sHew, fName, Q), sTable); return false end
-    F:Write(tHea.Qry:format(#qData, Q))
-  elseif(sMoDB == "LUA") then
-    local tCache = libCache[defTab.Name]; if(not IsHere(tCache)) then F:Flush(); F:Close()
-      LogInstance("Cache missing "..GetReport(sHew, fName), sTable); return false end
-    if(not makTab:Operator(sFunc, makTab, tCache, qData, fPref, sDelim)) then F:Flush(); F:Close()
-      LogInstance("Cache manager error "..GetReport(sHew, fName), sTable); return false end
-  end
+  if(Q) then F:Write(tHea.Qry:format(#qData, Q)) end
   for iR = 1, #qData do local aRow = makTab:GetRowToArray(qData[iR])
     if(not makTab:ArrayMatch(aRow, true, "\"", true)) then F:Flush(); F:Close(); return false end
     if(not makTab:Trigger("ExportDSV", aRow)) then F:Flush(); F:Close(); return false end
@@ -4431,9 +4433,9 @@ function ImportDSV(sTable, bComm, sPref, sDelim, bExp, bRef)
       if(bComm) then makTab:Record(aRow) end
     end; sRow = F:GetLine()
   end
-  if(F:Finish():IsDeny()) then return false end
-  if(bComm and sMoDB == "SQL") then
+  if(bComm and sMoDB == "SQL") then -- Always close the transaction
     sql.Query(makTab:Commit():Get()); LogInstance("Commit "..GetReport(sHew, fName), sTable) end
+  if(F:Finish():IsDeny()) then return false end
   LogInstance("Success "..GetReport(sHew,fName), sTable); return true
 end
 
@@ -4655,8 +4657,8 @@ function RegisterDSV(sProg, sPref, sDelim, bSkip)
           table.insert(inf, {isAct and "V" or "X", src}); inf.Size = inf.Size + 1
         end; sRow = F:GetLine()
       end
-      if(F:Finish():IsDeny()) then return false end
-      local fInf = fPool[fPref] -- Index Prefix entries list
+      if(F:Finish():IsDeny()) then return false end -- Index prefix entries list
+      local fInf = fPool[GetTypePrefix(IsExact(fPref) and fPref:sub(2,-1) or fPref)]
       if(fInf) then -- There are entries in the file for this prefix
         for iP = 1, fInf.Size do local fTab = fInf[iP]
           if(sProg == fTab[2]) then -- The same source has registered this prefix previously
@@ -5004,6 +5006,8 @@ function ExportTypeRUN(sType, bSet)
                 fE:Write(".Categorize(myType"); fE:Write(tostring(iTy)); fE:Write(")\n");
                 fE:Write(sIn:rep(1)); fE:Write(fmSQL:format("Begin"))
               end
+              if(not makR:ArrayMatch(aRow, true, "\"", true)) then
+                fS:Deny(); return false end
               if(not makR:Trigger("ExportDSV", aRow, bSet)) then
                 fS:Deny(); break end
               if(not makR:Trigger(sFunc, aRow, bSet)) then
