@@ -36,6 +36,7 @@ function S.Load(sMode, bKeep)
   local tEnv, asmlib = {CLIENT = true, SERVER = false}, {}
   tEnv.module = function() setfenv(2, asmlib) end
   tEnv.LocalPlayer = function() return {Nick = function() return "GLuaTest" end} end
+  tEnv.ents = setmetatable({}, {__index = ents})
   tEnv.IsUselessModel = function() return false end
   tEnv.game = setmetatable({SinglePlayer = function() return false end}, {__index = game})
   tEnv.file = setmetatable({Exists = function(sN, sP) -- The test models are not real
@@ -78,6 +79,22 @@ function S.Run(sCode, sFile) local tErr = {} -- Execute addon script with the lo
   if(not isfunction(fRun)) then error(tostring(fRun), 2) end
   S.Env.ErrorNoHaltWithStack = function(s) table.insert(tErr, s) end
   setfenv(fRun, S.Env)(); S.Equal(#tErr, 0, "Errors: "..tostring(tErr[1]))
+end
+-- Finds wrong active points. The database can have two points in the same place, but
+-- in this case their directions are different. Returns nothing when the piece is valid
+function S.Wrong(asmlib, sModel)
+  local oRec = asmlib.CacheQueryPiece(sModel); if(not oRec) then return "missing record" end
+  if(not asmlib.LocatePOA(oRec, 1)) then return "missing point" end -- Reads the attachments
+  for iD = 1, oRec.Size do for _, sK in ipairs({"P", "O", "A"}) do
+    local sR = tostring(oRec.Offs[iD][sK]:Raw() or "") -- Attachment name or default coordinates
+    if(sR:sub(1, 1) == asmlib.OPSYM_ENTPOSANG and not sR:find(",", 1, true)
+      and not asmlib.GetAttachmentByID(sModel, sR:sub(2, -1))) then
+      return "missing attachment "..sR.." in point "..iD end end end
+  for iD = 1, oRec.Size do for iN = iD + 1, oRec.Size do
+    local tA, tB = oRec.Offs[iD], oRec.Offs[iN]
+    local aA, aB = tA.A:Angle(), tB.A:Angle()
+    if(tA.O:Vector():Distance(tB.O:Vector()) < 0.01 and aA:Forward():Dot(aB:Forward()) > 0.9999
+      and aA:Up():Dot(aB:Up()) > 0.9999) then return "points "..iD.." and "..iN.." are the same" end end end
 end
 -- Adds a test case. The function is successful when there is no error
 function S.Test(tCase, sTest, fTest, sMode, vWhen)
