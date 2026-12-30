@@ -1,25 +1,27 @@
 @name TA Pipe Generator
 @model models/props_lab/huladoll.mdl
-@persist [Scanner Pipe]:entity [F U R,C MP]:vector [TU TD TL TR]:ftrace 
-@persist [Delta Iter Raun]:number [ScanCenter SizeCenter]:vector2 MA:angle OverZ:string
+@persist [Scanner Pipe]:entity [F U R C MP]:vector [TU TD TL TR]:ftrace
+@persist [Delta Iter Raun]:number MA:angle OverZ:string
 @outputs
+@trigger none
+@strict
 
-function rotNearest45DEG(E:entity)
+function void rotNearest45DEG(E:entity)
 {
-    if(E == noentity()) { return }
-    Ang = E:angles()
+    if(!E:isValid()) { return }
+    let Ang = E:angles()
     # angle = (math.Round(angle/45))*45
     Ang = Ang:setPitch(45 * round(Ang:pitch() / 45))
     Ang = Ang:setYaw(45 * round(Ang:yaw() / 45))
     Ang = Ang:setRoll(45 * round(Ang:roll() / 45))
-    E:setAngles(Ang)
+    E:setAng(Ang)
 }
 
 if(first() || dupefinished())
 {
     # Scan size. Most rails are more wider than higher
     # For PHX two bean rails W > H
-    ScanR = 500 # Scan radius must be bigger then pipe radius
+    let ScanR = 500 # Scan radius must be bigger then pipe radius
 
     # Amount of iterations to lower delta
     Iter = 10
@@ -31,8 +33,8 @@ if(first() || dupefinished())
     OverZ = ""
 
     # Align center to prop center
-    ScanCenter = vec2(0, 3)
-    SizeCenter = vec2(3, 3)
+    let ScanCenter = vec2(0, 3)
+    let SizeCenter = vec2(3, 3)
 
     # How fast it will scan the piece edge
     Delta = 1
@@ -44,7 +46,7 @@ if(first() || dupefinished())
     # Automatic stuff
     Scanner = entity()
     rotNearest45DEG(Scanner)
-    Pipe    = noentity()
+    Pipe    = _NO_ENTITY
     U = U:normalized()
     R = F:cross(U)
     MP = Scanner:pos()
@@ -71,11 +73,11 @@ if(first() || dupefinished())
     holoPos(6, MP)
 }
 
-function drawFTrace(T:ftrace, N:number)
+function void drawFTrace(T:ftrace, N:number)
 {
-    P = T:getPosWorld()
-    D = T:getDirWorld()
-    A = D:toAngle()
+    let P = T:getPosWorld()
+    let D = T:getDirWorld()
+    let A = D:toAngle()
     A = A:rotateAroundAxis(A:right(), -90)
     holoPos(N, P)
     holoAng(N, A)
@@ -88,22 +90,22 @@ event tick()
     drawFTrace(TR:smpLocal(), 3)
     drawFTrace(TL:smpLocal(), 4)
 
-    if(Scanner != noentity())
+    if(Scanner:isValid())
     {
         if(TU:isHit() && TD:isHit() && TR:isHit() && TL:isHit())
         {
             holoPos(5, Scanner:toWorld(C))
 
-            VU = (TU:getFractionLen() - TD:getFractionLen())
-            VR = (TR:getFractionLen() - TL:getFractionLen())
-            DL = U * VU + R * VR
+            let VU = (TU:getFractionLen() - TD:getFractionLen())
+            let VR = (TR:getFractionLen() - TL:getFractionLen())
+            let DL = U * VU + R * VR
 
             MP = (TU:getPosWorld() + TD:getPosWorld() +
                   TR:getPosWorld() + TL:getPosWorld()) / 4
 
             holoPos(6, MP)
 
-            if(Pipe == noentity())
+            if(!Pipe:isValid())
             {
                 Pipe = TU:getEntity()
                 rotNearest45DEG(Pipe)
@@ -119,7 +121,7 @@ event tick()
         {
             if(Iter <= 0)
             {
-                Scanner = noentity()
+                Scanner = _NO_ENTITY
             }
             C = C - F * Delta
             TU:rayMove(F, -Delta)
@@ -132,28 +134,28 @@ event tick()
     }
     else
     {
-        if(Pipe != noentity())
+        if(Pipe:isValid())
         {
-            Mo = Pipe:model()
-            Or = Pipe:toLocal(MP)
-            OrX = toString(round(Or:x(), Raun))
-            OrY = toString(round(Or:y(), Raun))
-            OrZ = toString(round(Or:z(), Raun))
+            let Mo = Pipe:model()
+            let Or = Pipe:toLocal(MP)
+            let OrX = toString(round(Or:x(), Raun))
+            let OrY = toString(round(Or:y(), Raun))
+            let OrZ = toString(round(Or:z(), Raun))
             if(OverZ != ""){ OrZ = OverZ }
 
-            OrS = OrX+","+OrY+","+OrZ
-            An = Pipe:toLocal(MA)
-            AnP = toString(round(An:pitch(), Raun))
-            AnY = toString(round(An:yaw(), Raun))
-            AnR = toString(round(An:roll(), Raun))
-            AnS = AnP+","+AnY+","+AnR
+            let OrS = OrX+","+OrY+","+OrZ
+            let An = Pipe:toLocal(MA)
+            let AnP = toString(round(An:pitch(), Raun))
+            let AnY = toString(round(An:yaw(), Raun))
+            let AnR = toString(round(An:roll(), Raun))
+            let AnS = AnP+","+AnY+","+AnR
 
             if(OrS == "0,0,0") { OrS = "" }
             if(AnS == "0,0,0") { AnS = "" } else { AnS = ", \""+AnS+"\"" }
 
             print("PIECES:Record({\""+Mo+"\", \"#\", \"#\", 0, \"\", \""+OrS+"\""+AnS+"})")
             print("Done ["+(Iter+1)+"] cycles: ",Pipe)
-            Pipe = noentity()
-        }  
+            Pipe = _NO_ENTITY
+        }
     }
 }

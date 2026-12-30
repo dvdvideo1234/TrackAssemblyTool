@@ -1,19 +1,20 @@
 @name Track assembly wire extension
 @inputs UCS:wirelink Oth:wirelink
 @outputs T:string A:array
-@persist 
-@trigger 
+@persist
+@trigger none
 @model models/props_phx/trains/tracks/track_1x.mdl
+@strict
 
 if(first() || dupefinished())
 {
-    E = entity()
-    O = Oth:entity()
-    M = E:model()
-    D = O:model()
+    let E = entity()
+    let O = Oth:entity()
+    let M = E:model()
+    let D = (O:isValid() ? O:model() : "")
     print(E:trackasmlibGenActivePointINS(UCS:entity(),"Test","",1,"AAA"))
     print(E:trackasmlibGenActivePointDSV(UCS:entity(),"Test","",1,"AAA"))
-    
+
     if(trackasmlibIsPiece(M) && E:trackasmlibIsPiece())
     {
         print("Exists OK <"+trackasmlibIsPiece(M)+">")
@@ -23,61 +24,61 @@ if(first() || dupefinished())
     {
         print("Other OK <"+D+">")
     }else{ error("Other fail "+D) }
-    
-    
+
+
     if(trackasmlibGetType(M) == E:trackasmlibGetType())
     {
         print("Type OK <"+trackasmlibGetType(M)+">")
     }else{ error("Type fail "+M) }
-    
+
     if(trackasmlibGetName(M) == E:trackasmlibGetName())
     {
         print("Name OK <"+trackasmlibGetName(M)+">")
     }else{ error("Name fail "+M) }
-    
+
     if(trackasmlibGetPointsCount(M) == E:trackasmlibGetPointsCount())
     {
         print("Points OK <"+trackasmlibGetPointsCount(M)+">")
     }else{ error("Points fail "+M) }
-    
+
     if((trackasmlibHasAdditions(M) == E:trackasmlibHasAdditions()))
     {
         print("Has Additions OK<"+trackasmlibHasAdditions(M)+">")
     }else{ error("Additions fail "+M) }
-    
+
     if((trackasmlibGetAdditionsCount(M) == E:trackasmlibGetAdditionsCount()))
     {
         print("Additions count OK<"+trackasmlibGetAdditionsCount(M)+">")
     }else{ error("Additions count fail "+M) }
-    
-    A1 = trackasmlibGetAdditionsLine(M,1)
-    A2 = E:trackasmlibGetAdditionsLine(1)
+
+    let A1 = trackasmlibGetAdditionsLine(M,1)
+    let A2 = E:trackasmlibGetAdditionsLine(1)
     if(A1[1, string] == A2[1, string])
     {
         print("Additions line OK <"+A1[1,string]+">")
     }else{ error("Additions line fail "+M) }
-    
-    P1 = trackasmlibGetProperty()
-    if(P1[3,string] == "Metal")
+
+    let P1 = trackasmlibGetProperty()
+    if(P1[5,string] == "Metal")
     {
-        P2 = trackasmlibGetProperty(P1[3,string])
+        let P2 = trackasmlibGetProperty(P1[5,string])
         if(P2[5, string] == "crowbar")
         {
             print("Property type OK <"+P2[5, string]+">")
         }else{ error("Property type fail <"+P2[5, string]+">")}
-    }else{ error("Property fail <"+P1[3,string]+">")}
-    
-    B = E:trackasmlibGetBodyGroups()
+    }else{ error("Property fail <"+P1[5,string]+">")}
+
+    let B = E:trackasmlibGetBodyGroups()
     if(B == "0"){
         print("Bodygroup OK<"+B+">")
     }else{ error("Bodygroup fail "+B) }
-    
-    S = E:trackasmlibGetSkin()
+
+    let S = E:trackasmlibGetSkin()
     if(S == "0"){
-        print("Skin OK<"+B+">")
-    }else{ error("Skin fail "+B) }
-    
-    E1 = E:trackasmlibNewPiece(E:pos(), E:angles():rotateAroundAxis(E:up(), 90))
-    E2 = E:trackasmlibNewPiece(E:pos(), E:angles():rotateAroundAxis(E:forward(), 90), 666, "0/0", vec(50, 150, 250))
-    E2 = E:trackasmlibNewPiece(E:pos(), E:angles():rotateAroundAxis(E:forward(), -90), 666, "0/0", vec(250, 150, 50))
+        print("Skin OK<"+S+">")
+    }else{ error("Skin fail "+S) }
+
+    E:trackasmlibNewPiece(E:pos(), E:angles():rotateAroundAxis(E:up(), 90))
+    E:trackasmlibNewPiece(E:pos(), E:angles():rotateAroundAxis(E:forward(), 90), 666, "0/0", vec(50, 150, 250))
+    E:trackasmlibNewPiece(E:pos(), E:angles():rotateAroundAxis(E:forward(), -90), 666, "0/0", vec(250, 150, 50))
 }

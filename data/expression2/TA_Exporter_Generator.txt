@@ -6,15 +6,14 @@
 @persist PointID TrackOriginTolerance:string TrackJumpBackMultiplier MExtraDepth MExtraSide TrackStepDelta
 @persist OverrideZ [InsertTypeDB TypeSegment PieceType PieceName]:string PrintCount PrintTime
 @trigger none
-
-interval(20)
+@strict
 
 function number isOuter(Lft:number, Rgh:number, Percent:number, MaxRange:number)
 {
-    Rez = 0
-    T  = abs(Lft-Rgh)
-    Pd = ((Percent / 100) * MaxRange)
-    Pu = MaxRange - Pd
+    let Rez = 0
+    let T  = abs(Lft-Rgh)
+    let Pd = ((Percent / 100) * MaxRange)
+    let Pu = MaxRange - Pd
     if(T   > Pd){ Rez = 1 }
     if(Lft > Pu){ Rez = 1 }
     if(Rgh > Pu){ Rez = 1 }
@@ -24,21 +23,21 @@ function number isOuter(Lft:number, Rgh:number, Percent:number, MaxRange:number)
 
 function array clampTrace(Pos:vector,Width:number,Fwd:vector,Rgh:vector,Len:number,Holo1:number,Holo2:number)
 {
-    AL = Pos - Width * Rgh
-    AR = Pos + Width * Rgh
-    ARL = rangerOffset(Len,AL,  Rgh):distance()
-    ARR = rangerOffset(Len,AR, -Rgh):distance()
+    let AL = Pos - Width * Rgh
+    let AR = Pos + Width * Rgh
+    let ARL = rangerOffset(Len,AL,  Rgh):distance()
+    let ARR = rangerOffset(Len,AR, -Rgh):distance()
     if(Holo1 > 0){ holoPos(Holo1,AL), holoAng(Holo1,Fwd:toAngle( Rgh)) }
     if(Holo2 > 0){ holoPos(Holo2,AR), holoAng(Holo2,Fwd:toAngle(-Rgh)) }
-    ADRL = ((ARR - ARL) / 2)
-    ADDW = ((Len - ARR - ARL) / 2)
+    let ADRL = ((ARR - ARL) / 2)
+    let ADDW = ((Len - ARR - ARL) / 2)
     return array(ARR,ARL,ADRL,ADDW)
 }
 
 function void printPoint(Type:string, Name:string, Mode:string, Hash:string, Point:number, Org:vector, Ang:angle, OverZ:number)
 {
     # Change storage mode
-    PID  = toString(floor(abs(Point)))
+    let PID  = toString(floor(abs(Point)))
 
     Ang = round(Ang,2)
     Org = round(Org,5)
@@ -48,8 +47,8 @@ function void printPoint(Type:string, Name:string, Mode:string, Hash:string, Poi
         Org = Org:setZ(OverZ)
     }
 
-    StrOrg = toString(Org):replace("vec(",""):replace(")","")
-    StrAng = toString(Ang):replace("ang(",""):replace(")","")
+    let StrOrg = toString(round(Org:x(),5))+","+toString(round(Org:y(),5))+","+toString(round(Org:z(),5))
+    let StrAng = toString(round(Ang:pitch(),2))+","+toString(round(Ang:yaw(),2))+","+toString(round(Ang:roll(),2))
 
     if(Ang:pitch() == 0 && Ang:yaw() == 0 && Ang:roll() == 0)
     {
@@ -61,16 +60,18 @@ function void printPoint(Type:string, Name:string, Mode:string, Hash:string, Poi
         StrOrg = ""
     }
 
-    StrCls = entity():isConstrainedTo(1):type()
+    let EntCon = entity():isConstrainedTo(1)
+    let StrCls = (EntCon:isValid() ? EntCon:getClass() : "")
     if(StrCls == "prop_physics"){ StrCls = "" }
 
-    StrPnt = ""
+    let StrPnt = ""
+    let Ins = ""
 
     if(Mode == "DSV")
     {
-        Del = "\t"
+        let Del = "\t"
         Ins = "TRACKASSEMBLY_PIECES"+
-            Del+Hash+
+            Del+"\""+Hash+"\""+
             Del+"\""+Type+"\""+
             Del+"\""+Name+"\""+
             Del+PID+
@@ -81,7 +82,7 @@ function void printPoint(Type:string, Name:string, Mode:string, Hash:string, Poi
     }
     elseif(Mode == "INS")
     {
-        Del  = ", "
+        let Del = ", "
         Ins = "  PIECES:Record({"+
             "\""+Hash+"\""+Del+
             "\""+Type+"\""+Del+
@@ -180,24 +181,25 @@ if(first() || dupefinished())
     MExtraDepth = 0
     Time = 0
     Chip = entity()
-    CPos = Chip:pos()
-    CAng = Chip:angles()
+    let CPos = Chip:pos()
     F = sign(DF) * Chip:forward()
     U = Chip:up()
     R = F:cross(U)
     Base = Chip:isConstrainedTo("weld")
     Mod  = Base:model()
-    No   = findByModel(Prop)
+    findByModel(Prop)
     Dev  = findClosest(Chip:pos())
-    Dev:setColor(0,255,0,255)
+    if(Dev:isValid()){ Dev:setColor(0,255,0,255) }
     # Set to > 0 for straight rails and place it between the beams
     # The angle must be [0,0,0]
-    UpVec = Dev:pos() - CPos
-    StraightUp = UpVec:dot(U)
+    # When the prop is missing or too far away the height is calculated
+    StraightUp = (Dev:isValid() ? (Dev:pos() - CPos):dot(U) : _INF)
     if(abs(StraightUp) > TrackPieceH)
     {
-        ALR = clampTrace(CPos,TrackPieceH,F,U,TrackRangerMaxH,0,0), CR = ALR[1,number], CL = ALR[2,number]
-        StraightUp = -(abs(TrackRangerMaxH - abs(CR + CL)) / 2)        
+        let ALR = clampTrace(CPos,TrackPieceH,F,U,TrackRangerMaxH,0,0)
+        let CR = ALR[1,number]
+        let CL = ALR[2,number]
+        StraightUp = -(abs(TrackRangerMaxH - abs(CR + CL)) / 2)
         # If it's too deep can be adjusted manually
         # StraightUp = -2
     }
@@ -206,8 +208,8 @@ if(first() || dupefinished())
 
     if(Interval > 0)
     {
-        A = Base:toLocal(Dev:angles())        
-        O = Base:toLocalAxis(Dev:pos() - Base:pos())
+        let A = Base:toLocal(Dev:angles())
+        let O = Base:toLocalAxis(Dev:pos() - Base:pos())
         printPoint(PieceType,PieceName,InsertTypeDB,Mod,PointID,O,A,OverrideZ)
         Time = Interval
     }
@@ -224,16 +226,15 @@ if(first() || dupefinished())
         holoCreate(8,CPos, 0.3*vec(1,1,1))
 
         Time = 0
-        Pos = Base:pos()
         Cen = CPos + StraightUp * U
-        VRL = clampTrace(Cen,TrackPieceW,F,R,TrackRangerMaxW,3,4)
+        let VRL = clampTrace(Cen,TrackPieceW,F,R,TrackRangerMaxW,3,4)
         Cen = Cen - VRL[3,number] * R
         Prg = (CPos - Cen):dot(R) * R
 
-        PosL = Cen - TrackPieceW * R
-        PosR = Cen + TrackPieceW * R
-        PosU = CPos + TrackPieceH * U
-        PosD = CPos - TrackPieceH * U
+        let PosL = Cen - TrackPieceW * R
+        let PosR = Cen + TrackPieceW * R
+        let PosU = CPos + TrackPieceH * U
+        let PosD = CPos - TrackPieceH * U
 
         ARC = clampTrace(Cen,TrackPieceH,F,U,TrackRangerMaxH,7,8)
 
@@ -250,131 +251,142 @@ if(first() || dupefinished())
     }
 }
 
-if(Interval > 0)
+event tick()
 {
-    if(Time <= 0)
+    if(Interval > 0)
     {
-        print(_HUD_PRINTTALK,"Finished: "+Prop)
-        Dev:setColor(255,255,255,255)
-        selfDestruct()
-    }
-    else
-    {
-        Time = Time - 1
-    }
-}elseif(StraightUp != 0 && Interval == 0){
-    PosL = Cen - TrackPieceW * R
-    PosR = Cen + TrackPieceW * R
-
-    VRL = clampTrace(Cen,TrackPieceW,F,R,TrackRangerMaxW,0,0)
-    VR  = VRL[1,number] , VL  = VRL[2,number], VDM = VRL[3,number]
-
-    VDP = clampTrace(Cen + Prg - TrackOriginInset * F,TrackPieceH,F,U,TrackRangerMaxH,5,6)
-    PU = VDP[1,number], PD = VDP[2,number], PDW = VDP[4,number]
-
-    VDC = clampTrace(Cen,TrackPieceH,F,U,TrackRangerMaxH,7,8)
-
-    # print(VDC[1,number],PU, ARC[1,number])
-
-    if((VDC[1,number] < ARC[1,number]) && (VDC[2,number] < ARC[2,number]))
-    {
-        ARC = VDC
-    }
-
-    if(PrintCount != 0){
-        PrintTime = PrintTime - 1
-    }
-
-    if(isOuter(VL,VR,OutagePercentTolerance,TrackRangerMaxW))
-    {
-        Time = 10
-        Dev:setColor(255,255,255,255)
-        while(isOuter(VL,VR,OutagePercentTolerance,TrackRangerMaxW) && (Time > 0))
+        if(Time <= 0)
         {
-          Cen = Cen - DF * F
-          ALR = clampTrace(Cen,TrackPieceW,F,R,TrackRangerMaxW,0,0), VL = ALR[1,number], VR = ALR[2,number]
-          Time = Time - 1
-          DF = DF * TrackJumpBackMultiplier
-        }
-        DF =  0.5 * DF
-        if(PrintTime == 0 && PrintCount != 0)
-        {
-            print(_HUD_PRINTTALK,"Delta: "+toString(DF)+" Time: "+toString(Time))
-            PrintTime = PrintCount
-        }
-    }else{
-        holoPos(1,Cen) holoColor(1,vec(0,255,255))
-        # BEGIN Definition formulas
-
-        if(TypeSegment == "road"){
-            PRL = clampTrace(Cen - TrackOriginInset * F ,TrackPieceW,F,R,TrackRangerMaxW,3,4)
-            TrackExtraDepth = ((ARC[1,number] - PU) / 2) + PU
-            TrackExtraSide  = PRL[3,number]
-        }elseif(TypeSegment == "monorail"){
-            PRL = clampTrace(Cen - TrackOriginInset * F ,TrackPieceW,F,R,TrackRangerMaxW,3,4)
-            TrackExtraDepth = ARC[1,number] + ARC[4,number]
-            TrackExtraSide  = PRL[3,number]
-        }elseif(TypeSegment == "general"){
-            PRL = clampTrace(Cen - TrackOriginInset * F ,0,F,R,TrackRangerMaxW,3,4)
-            TrackExtraDepth = ((ARC[1,number] - PU) / 2) + PU
-            TrackExtraSide  = PRL[3,number]
-        }
-        else
-        {
-            print(_HUD_PRINTTALK,"Segment type missing error: " + TypeSegment)
-            selfDestruct()
-        }
-
-        ORG = Cen + TrackPieceH      * U
-        ORG = ORG - TrackExtraSide   * R
-        ORG = ORG - TrackExtraDepth  * U
-        ORG = ORG - TrackOriginInset * F
-
-        O = Base:toLocalAxis(ORG - Base:pos())
-        A = Base:toLocal((F):toAngle(U))
-        S = toString(DF):find(TrackOriginTolerance)
-        
-        # print(_HUD_PRINTTALK,"Origin: "+toString(O), (MOrigin - O):length())
-        
-        if(MOrigin:length() > 0 && (MOrigin - O):length() > 1)
-        {
-            print(_HUD_PRINTTALK,"Tolerance error: "+toString((MOrigin - O):length()))
-            print(_HUD_PRINTTALK,"Extra side : "+toString(MExtraSide)+" > "+toString(TrackExtraSide))
-            print(_HUD_PRINTTALK,"Extra depth: "+toString(MExtraDepth)+" > "+toString(TrackExtraDepth))
-            print(_HUD_PRINTTALK,"Extra inset: "+toString(TrackOriginInset))
-            selfDestruct()
-        }
-        
-        if(DF > 1)
-        {
-            print(_HUD_PRINTTALK,"Origin delta error: "+toString(DF))
-            print(_HUD_PRINTTALK,"Extra side : "+toString(TrackExtraSide))
-            print(_HUD_PRINTTALK,"Extra depth: "+toString(TrackExtraDepth))
-            print(_HUD_PRINTTALK,"Extra inset: "+toString(TrackOriginInset))
-            selfDestruct()
-        }
-                    
-        if(S > 0)
-        {    
-            print(_HUD_PRINTTALK,"Finish: "+toString(DF))
-            printPoint(PieceType,PieceName,InsertTypeDB,Mod,PointID,O+TrackOriginInset*F,A,OverrideZ)
+            print(_HUD_PRINTTALK,"Finished: "+Prop)
+            if(Dev:isValid()){ Dev:setColor(255,255,255,255) }
             selfDestruct()
         }
         else
         {
+            Time = Time - 1
+        }
+    }elseif(StraightUp != 0 && Interval == 0){
+        let VRL = clampTrace(Cen,TrackPieceW,F,R,TrackRangerMaxW,0,0)
+        let VR  = VRL[1,number]
+        let VL  = VRL[2,number]
+
+        let VDP = clampTrace(Cen + Prg - TrackOriginInset * F,TrackPieceH,F,U,TrackRangerMaxH,5,6)
+        PU = VDP[1,number]
+        PD = VDP[2,number]
+
+        let VDC = clampTrace(Cen,TrackPieceH,F,U,TrackRangerMaxH,7,8)
+
+        # print(VDC[1,number],PU, ARC[1,number])
+
+        if((VDC[1,number] < ARC[1,number]) && (VDC[2,number] < ARC[2,number]))
+        {
+            ARC = VDC
+        }
+
+        if(PrintCount != 0){
+            PrintTime = PrintTime - 1
+        }
+
+        if(isOuter(VL,VR,OutagePercentTolerance,TrackRangerMaxW))
+        {
+            Time = 10
+            if(Dev:isValid()){ Dev:setColor(255,255,255,255) }
+            while(isOuter(VL,VR,OutagePercentTolerance,TrackRangerMaxW) && (Time > 0))
+            {
+              Cen = Cen - DF * F
+              let ALR = clampTrace(Cen,TrackPieceW,F,R,TrackRangerMaxW,0,0)
+              VL = ALR[1,number]
+              VR = ALR[2,number]
+              Time = Time - 1
+              DF = DF * TrackJumpBackMultiplier
+            }
+            DF =  0.5 * DF
             if(PrintTime == 0 && PrintCount != 0)
             {
-                print(_HUD_PRINTTALK,"Delta: "+toString(DF))
+                print(_HUD_PRINTTALK,"Delta: "+toString(DF)+" Time: "+toString(Time))
                 PrintTime = PrintCount
-            }  
+            }
+        }else{
+            holoPos(1,Cen) holoColor(1,vec(0,255,255))
+            # BEGIN Definition formulas
+            let TrackExtraDepth = 0
+            let TrackExtraSide  = 0
+
+            if(TypeSegment == "road"){
+                let PRL = clampTrace(Cen - TrackOriginInset * F ,TrackPieceW,F,R,TrackRangerMaxW,3,4)
+                TrackExtraDepth = ((ARC[1,number] - PU) / 2) + PU
+                TrackExtraSide  = PRL[3,number]
+            }elseif(TypeSegment == "monorail"){
+                let PRL = clampTrace(Cen - TrackOriginInset * F ,TrackPieceW,F,R,TrackRangerMaxW,3,4)
+                TrackExtraDepth = ARC[1,number] + ARC[4,number]
+                TrackExtraSide  = PRL[3,number]
+            }elseif(TypeSegment == "general"){
+                let PRL = clampTrace(Cen - TrackOriginInset * F ,0,F,R,TrackRangerMaxW,3,4)
+                TrackExtraDepth = ((ARC[1,number] - PU) / 2) + PU
+                TrackExtraSide  = PRL[3,number]
+            }
+            else
+            {
+                print(_HUD_PRINTTALK,"Segment type missing error: " + TypeSegment)
+                selfDestruct()
+                exit()
+            }
+
+            ORG = Cen + TrackPieceH      * U
+            ORG = ORG - TrackExtraSide   * R
+            ORG = ORG - TrackExtraDepth  * U
+            ORG = ORG - TrackOriginInset * F
+
+            let O = Base:toLocalAxis(ORG - Base:pos())
+            let A = Base:toLocal((F):toAngle(U))
+            let S = toString(DF):find(TrackOriginTolerance)
+
+            # print(_HUD_PRINTTALK,"Origin: "+toString(O), (MOrigin - O):length())
+
+            if(MOrigin:length() > 0 && (MOrigin - O):length() > 1)
+            {
+                print(_HUD_PRINTTALK,"Tolerance error: "+toString((MOrigin - O):length()))
+                print(_HUD_PRINTTALK,"Extra side : "+toString(MExtraSide)+" > "+toString(TrackExtraSide))
+                print(_HUD_PRINTTALK,"Extra depth: "+toString(MExtraDepth)+" > "+toString(TrackExtraDepth))
+                print(_HUD_PRINTTALK,"Extra inset: "+toString(TrackOriginInset))
+                selfDestruct()
+            }
+
+            if(DF > 1)
+            {
+                print(_HUD_PRINTTALK,"Origin delta error: "+toString(DF))
+                print(_HUD_PRINTTALK,"Extra side : "+toString(TrackExtraSide))
+                print(_HUD_PRINTTALK,"Extra depth: "+toString(TrackExtraDepth))
+                print(_HUD_PRINTTALK,"Extra inset: "+toString(TrackOriginInset))
+                selfDestruct()
+            }
+
+            # Vectors are stored in single precision. The search is also
+            # finished when the delta is too small to actually move the origin
+            let Mov = ((Cen + DF * F) - Cen):length()
+
+            if(S > 0 || Mov < 0.5 * DF)
+            {
+                print(_HUD_PRINTTALK,"Finish: "+toString(DF))
+                printPoint(PieceType,PieceName,InsertTypeDB,Mod,PointID,O+TrackOriginInset*F,A,OverrideZ)
+                selfDestruct()
+            }
+            else
+            {
+                if(PrintTime == 0 && PrintCount != 0)
+                {
+                    print(_HUD_PRINTTALK,"Delta: "+toString(DF))
+                    PrintTime = PrintCount
+                }
+            }
+
+            holoPos(2,Base:pos() + O:rotate(Base:angles()))
+            Cen = Cen + DF * F
+
+            # Memory crap
+            MOrigin     = O
+            MExtraDepth = TrackExtraDepth
+            MExtraSide  = TrackExtraSide
         }
-        
-        holoPos(2,Base:pos() + O:rotate(Base:angles()))
-        Cen = Cen + DF * F
-        
-        # Memory crap
-        MOrigin     = O
-        MExtraDepth = TrackExtraDepth
-        MExtraSide  = TrackExtraSide
     }
 }

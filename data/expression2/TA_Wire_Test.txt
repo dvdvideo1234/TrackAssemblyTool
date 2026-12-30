@@ -2,15 +2,16 @@
 @inputs UCS:wirelink Oth:wirelink
 @outputs T:string A:array
 @persist
-@trigger
+@trigger none
 @model models/props_phx/trains/tracks/track_1x.mdl
+@strict
 
 if(first() || dupefinished())
 {
-    E = entity()
-    O = Oth:entity()
-    M = E:model()
-    D = O:model()
+    let E = entity()
+    let O = Oth:entity()
+    let M = E:model()
+    let D = (O:isValid() ? O:model() : "")
     print(E:trackasmlibGenActivePointINS(UCS:entity(),"Test","",1,"AAA"))
     print(E:trackasmlibGenActivePointDSV(UCS:entity(),"Test","",1,"AAA"))
 
@@ -49,30 +50,30 @@ if(first() || dupefinished())
         print("Additions count OK<"+trackasmlibGetAdditionsCount(M)+">")
     }else{ error("Additions count fail "+M) }
 
-    A1 = trackasmlibGetAdditionsLine(M,1)
-    A2 = E:trackasmlibGetAdditionsLine(1)
+    let A1 = trackasmlibGetAdditionsLine(M,1)
+    let A2 = E:trackasmlibGetAdditionsLine(1)
     if(A1[1, string] == A2[1, string])
     {
         print("Additions line OK <"+A1[1,string]+">")
     }else{ error("Additions line fail "+M) }
 
-    P1 = trackasmlibGetProperty()
+    let P1 = trackasmlibGetProperty()
     if(P1[3,string] == "Liquid")
     {
-        P2 = trackasmlibGetProperty(P1[3,string])
+        let P2 = trackasmlibGetProperty(P1[3,string])
         if(P2[1, string] == "slime")
         {
-            print("Property type OK <"+P2[5, string]+">")
-        }else{ error("Property type fail <"+P2[5, string]+">")}
+            print("Property type OK <"+P2[1, string]+">")
+        }else{ error("Property type fail <"+P2[1, string]+">")}
     }else{ error("Property fail <"+P1[3,string]+">")}
 
-    B = E:trackasmlibGetBodyGroups()
+    let B = E:trackasmlibGetBodyGroups()
     if(B == "0"){
         print("Bodygroup OK<"+B+">")
     }else{ error("Bodygroup fail "+B) }
 
-    S = E:trackasmlibGetBodyGroups()
+    let S = E:trackasmlibGetSkin()
     if(S == "0"){
-        print("Skin OK<"+B+">")
-    }else{ error("Skin fail "+B) }
+        print("Skin OK<"+S+">")
+    }else{ error("Skin fail "+S) }
 }

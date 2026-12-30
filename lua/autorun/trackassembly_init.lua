@@ -13,7 +13,7 @@ local asmlib = trackasmlib; if(not asmlib) then -- Module present
 ------------ CONFIGURE ASMLIB ------------
 
 asmlib.InitBase("track","assembly")
-asmlib.TOOL_VERSION = "11.801"
+asmlib.TOOL_VERSION = "11.802"
 
 ------------ CONFIGURE GLOBAL INIT OPVARS ------------
 
@@ -4951,6 +4951,31 @@ else
   asmlib.Categorize("RockMan's Fortification",[[function(m)
     local r = m:gsub(".+/", ""):gsub("_.*",""); return r end]])
   BEAUTY:SetRule(nil,{".+_",""},nil)
+  PIECES:Record({"models/fortification collection/road_small.mdl", "#", "#", 1, "", "128,0,0.54"})
+  PIECES:Record({"models/fortification collection/road_small.mdl", "#", "#", 2, "", "-128,0,0.54", "0,180,0"})
+  PIECES:Record({"models/fortification collection/road_medium.mdl", "#", "#", 1, "", "256,0,0.54"})
+  PIECES:Record({"models/fortification collection/road_medium.mdl", "#", "#", 2, "", "-256,0,0.54", "0,180,0"})
+  PIECES:Record({"models/fortification collection/road_long.mdl", "#", "#", 1, "", "512,0,0.54"})
+  PIECES:Record({"models/fortification collection/road_long.mdl", "#", "#", 2, "", "-512,0,0.54", "0,180,0"})
+  PIECES:Record({"models/fortification collection/road_turn.mdl", "#", "#", 1, "", "240,-112,0.54"})
+  PIECES:Record({"models/fortification collection/road_turn.mdl", "#", "#", 2, "", "-112,240,0.54", "0,90,0"})
+  PIECES:Record({"models/fortification collection/road_3way.mdl", "#", "#", 1, "", "352,-112,0.54"})
+  PIECES:Record({"models/fortification collection/road_3way.mdl", "#", "#", 2, "", "0,240,0.54", "0,90,0"})
+  PIECES:Record({"models/fortification collection/road_3way.mdl", "#", "#", 3, "", "-352,-112,0.54", "0,180,0"})
+  PIECES:Record({"models/fortification collection/road_4way.mdl", "#", "#", 1, "", "352,0,0.54"})
+  PIECES:Record({"models/fortification collection/road_4way.mdl", "#", "#", 2, "", "0,352,0.54", "0,90,0"})
+  PIECES:Record({"models/fortification collection/road_4way.mdl", "#", "#", 3, "", "-352,0,0.54", "0,180,0"})
+  PIECES:Record({"models/fortification collection/road_4way.mdl", "#", "#", 4, "", "0,-352,0.54", "0,-90,0"})
+  PIECES:Record({"models/fortification collection/rail_segment.mdl", "#", "#", 1, "50,0,0", "0,16,4", "0,90,0"})
+  PIECES:Record({"models/fortification collection/rail_segment.mdl", "#", "#", 2, "-50,0,0", "0,-16,4", "0,-90,0"})
+  PIECES:Record({"models/fortification collection/rail_small.mdl", "#", "#", 1, "", "0,96,4", "0,90,0"})
+  PIECES:Record({"models/fortification collection/rail_small.mdl", "#", "#", 2, "", "0,-96,4", "0,-90,0"})
+  PIECES:Record({"models/fortification collection/rail_medium.mdl", "#", "#", 1, "", "0,192,4", "0,90,0"})
+  PIECES:Record({"models/fortification collection/rail_medium.mdl", "#", "#", 2, "", "0,-192,4", "0,-90,0"})
+  PIECES:Record({"models/fortification collection/rail_long.mdl", "#", "#", 1, "", "0,384,4", "0,90,0"})
+  PIECES:Record({"models/fortification collection/rail_long.mdl", "#", "#", 2, "", "0,-384,4", "0,-90,0"})
+  PIECES:Record({"models/fortification collection/rail_bumper.mdl", "#", "#", 1, "", "0,76,-26.5", "0,90,0"})
+  PIECES:Record({"models/fortification collection/rail_bumper.mdl", "#", "#", 2, "", "0,-76,-26.5", "0,-90,0"})
   PIECES:Record({"models/fortification collection/trench_straight.mdl", "#", "#", 1, "", "177,0,0"})
   PIECES:Record({"models/fortification collection/trench_straight.mdl", "#", "#", 2, "", "-177,0,0", "0,180,0"})
   PIECES:Record({"models/fortification collection/trench_end_corridor.mdl", "#", "#", 1, "", "177,0,0"})

@@ -5293,9 +5293,9 @@ function ExportTypeTRN(sType, bExp)
     LogInstance("Working on server "..GetReport(sType, bExp)); return end
   if(not isstring(sType)) then -- Type is not a string
     LogInstance("Type mismatch "..GetReport(sType, bExp)); return end
-  local sType, sPref = GetTypeConfig(sType); if(IsBlank(sType)) then
-    LogInstance("Type is empty "..GetReport(sType, bExp)); return end
-  local sMoDB = MODE_DATABASE -- Read database mode
+  local sSors, sPref = GetTypeConfig(sType); if(IsBlank(sSors)) then
+    LogInstance("Type is missing "..GetReport(sType, bExp)) end
+  local sMoDB, sType = MODE_DATABASE, sSors -- Read database mode
   local tDBmo = ARRAY_MODEDB; if(not tDBmo[sMoDB]) then
     LogInstance("Unsupported mode "..GetReport(sType, bExp)); return end
   local sTrn = (bExp and DIRPATH_EXP or DIRPATH_DSV)
