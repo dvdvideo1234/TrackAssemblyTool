@@ -97,6 +97,16 @@ function void printPoint(Type:string, Name:string, Mode:string, Hash:string, Poi
 
 }
 
+# The prop the chip is attached to. Welded, constrained or parented
+function entity getBase(Ent:entity)
+{
+    let Con = Ent:isConstrainedTo("weld")
+    if(!Con:isValid()){ Con = Ent:isConstrainedTo() }
+    if(!Con:isValid()){ Con = Ent:parent() }
+    if(!Con:isValid()){ error("Attach the chip to the track piece!") }
+    return Con
+}
+
 if(first() || dupefinished())
 {
     # What model to search for vector offset
@@ -185,7 +195,7 @@ if(first() || dupefinished())
     F = sign(DF) * Chip:forward()
     U = Chip:up()
     R = F:cross(U)
-    Base = Chip:isConstrainedTo("weld")
+    Base = getBase(Chip)
     Mod  = Base:model()
     findByModel(Prop)
     Dev  = findClosest(Chip:pos())
@@ -208,6 +218,8 @@ if(first() || dupefinished())
 
     if(Interval > 0)
     {
+        # The point is taken from the prop, so it must be there
+        if(!Dev:isValid()){ error("Missing prop: "+Prop) }
         let A = Base:toLocal(Dev:angles())
         let O = Base:toLocalAxis(Dev:pos() - Base:pos())
         printPoint(PieceType,PieceName,InsertTypeDB,Mod,PointID,O,A,OverrideZ)

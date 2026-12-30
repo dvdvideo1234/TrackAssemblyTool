@@ -5,10 +5,20 @@
 @trigger none
 @strict
 
+# The prop the chip is attached to. Welded, constrained or parented
+function entity getBase(Ent:entity)
+{
+    let Con = Ent:isConstrainedTo("weld")
+    if(!Con:isValid()){ Con = Ent:isConstrainedTo() }
+    if(!Con:isValid()){ Con = Ent:parent() }
+    if(!Con:isValid()){ error("Attach the chip to the track piece!") }
+    return Con
+}
+
 if(first() || dupefinished())
 {
     ########## Globals part ! ##########
-    let E  = entity():isConstrainedTo("weld")
+    let E  = getBase(entity())
     let EA = E:angles()
     ########## Parameter section ##########
     # Local rotation axis
